@@ -11,7 +11,7 @@ Rami is delivered in 10 fine-grained vertical-slice MVP phases, starting from th
 - Decimal phases (e.g. 2.1): Urgent insertions (marked with INSERTED)
 
 - [x] **Phase 1: Foundation, Auth, Dynamic RBAC & Gravitas Verification Harness** - Core Next.js/Neon/Redis setup, session + Bearer auth, custom-role RBAC with Redis invalidation, audit log, and Gravitas contract/Vitest harness
-- [ ] **Phase 2: Employee Document Vault** - Private S3-compatible document uploads/previews via presigned URLs, category/version metadata, and expiry alerts
+- [x] **Phase 2: Employee Document Vault** - Private S3-compatible document uploads/previews via presigned URLs, category/version metadata, and expiry alerts
 - [ ] **Phase 3: Daily Attendance & Shift Management** - GPS check-in/out, admin manual attendance/leave marking with audit reason, attendance calendar, and pay-period summaries
 - [ ] **Phase 4: Live Location Tracking Pipeline (`virat-crm` Pattern)** - Redis telemetry staging, atomic 4h/punch-out Postgres batch-sync, emergency revoke, Leaflet Live Field View, and historical route playback
 - [ ] **Phase 5: Capacitor Mobile Shell, Background GPS & Offline Resilience** - Capacitor 8 wrapper (`server.url`), shift-coupled background geolocation, two-step permission onboarding, `idb` offline queue, and native file/PDF handling
@@ -153,7 +153,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation, Auth, Dynamic RBAC & Gravitas Verification Harness | 4/4 | Complete | 2026-12-24 |
-| 2. Employee Document Vault | 0/TBD | Not started | - |
+| 2. Employee Document Vault | 2/2 | Complete | 2026-12-24 |
 | 3. Daily Attendance & Shift Management | 0/TBD | Not started | - |
 | 4. Live Location Tracking Pipeline (`virat-crm` Pattern) | 0/TBD | Not started | - |
 | 5. Capacitor Mobile Shell, Background GPS & Offline Resilience | 0/TBD | Not started | - |

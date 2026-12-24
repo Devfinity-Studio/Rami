@@ -56,10 +56,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Employee Document Vault
 
-- [ ] **DOCS-01**: Admin/authorized user can upload employee documents (IDs, contracts, driver's licenses, etc.) to private S3-compatible storage via presigned URLs with MIME/size validation
-- [ ] **DOCS-02**: Authorized users and employees (for own docs) can preview and download documents via short-lived RBAC-gated presigned URLs (opening cleanly in `@capacitor/browser` / `@capacitor/share` on mobile)
-- [ ] **DOCS-03**: Documents support category tags, issue/expiry dates, and version/replacement tracking
-- [ ] **DOCS-04**: System surfaces upcoming and expired document alerts (e.g., 30/15/7 days before expiry) on the dashboard
+- [x] **DOCS-01**: Admin/authorized user can upload employee documents (IDs, contracts, driver's licenses, etc.) to private S3-compatible storage via presigned URLs with MIME/size validation
+- [x] **DOCS-02**: Authorized users and employees (for own docs) can preview and download documents via short-lived RBAC-gated presigned URLs (opening cleanly in `@capacitor/browser` / `@capacitor/share` on mobile)
+- [x] **DOCS-03**: Documents support category tags, issue/expiry dates, and version/replacement tracking
+- [x] **DOCS-04**: System surfaces upcoming and expired document alerts (e.g., 30/15/7 days before expiry) on the dashboard
 
 ### Lead & Customer Manager
 
@@ -113,7 +113,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|
 | AUTH-01..06 | Phase 1 | Complete |
 | QUAL-01..02 | Phase 1 | Complete |
-| DOCS-01..04 | Phase 2 | Pending |
+| DOCS-01..04 | Phase 2 | Complete |
 | ATTN-01..04 | Phase 3 | Pending |
 | LOC-02..06 | Phase 4 | Pending |
 | LOC-01 | Phase 5 | Pending |

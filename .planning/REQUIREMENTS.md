@@ -26,11 +26,11 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Live Location Tracking (`virat-crm` Pattern)
 
 - [ ] **LOC-01**: Capacitor mobile app captures shift-coupled background GPS (`@capacitor-community/background-geolocation`) with browser geolocation fallback and foreground service notification
-- [ ] **LOC-02**: Client buffers coordinates in IndexedDB (`idb`) when offline and stages live pings to `/api/location/stage` (Upstash Redis `user:loc:<id>` + staging list)
-- [ ] **LOC-03**: `/api/location/batch-sync` drains staged Redis queues atomically (`RENAME`/Lua + commit-before-trim + idempotency key) into Postgres every 4h window or on punch-out
-- [ ] **LOC-04**: Admin can trigger `/api/location/emergency-revoke` to immediately stop a user's field tracking and block `/api/location/stage` without breaking auth
-- [ ] **LOC-05**: Admin Live Field View (`react-leaflet`) displays active field employees, live status badges (`ONLINE_TRACKING`, stale, offline), and last known coordinates from Redis
-- [ ] **LOC-06**: Admin can view historical route playback and GPS-verified visit points for any employee by date
+- [x] **LOC-02**: Client buffers coordinates in IndexedDB (`idb`) when offline and stages live pings to `/api/location/stage` (Upstash Redis `user:loc:<id>` + staging list)
+- [x] **LOC-03**: `/api/location/batch-sync` drains staged Redis queues atomically (`RENAME`/Lua + commit-before-trim + idempotency key) into Postgres every 4h window or on punch-out
+- [x] **LOC-04**: Admin can trigger `/api/location/emergency-revoke` to immediately stop a user's field tracking and block `/api/location/stage` without breaking auth
+- [x] **LOC-05**: Admin Live Field View (`react-leaflet`) displays active field employees, live status badges (`ONLINE_TRACKING`, stale, offline), and last known coordinates from Redis
+- [x] **LOC-06**: Admin can view historical route playback and GPS-verified visit points for any employee by date
 
 ### Payroll, Loans & Percentage Shares
 
@@ -115,7 +115,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | QUAL-01..02 | Phase 1 | Complete |
 | DOCS-01..04 | Phase 2 | Complete |
 | ATTN-01..04 | Phase 3 | Complete |
-| LOC-02..06 | Phase 4 | Pending |
+| LOC-02..06 | Phase 4 | Complete |
 | LOC-01 | Phase 5 | Pending |
 | MOBL-01..02 | Phase 5 | Pending |
 | CRM-01..05 | Phase 6 | Pending |

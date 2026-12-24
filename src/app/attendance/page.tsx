@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, type AppSessionData } from "@/components/layout/app-shell";
+import { LocationOnboardingDialog } from "@/components/mobile/location-onboarding-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,6 +40,12 @@ import {
   getQueuedLocationCount,
   stageOrQueueLocationPing,
 } from "@/lib/location-queue";
+import {
+  getShiftLocationWatcherState,
+  startShiftLocationWatcher,
+  stopShiftLocationWatcher,
+  type LocationPingEvent,
+} from "@/lib/mobile/capacitor-location";
 import { trpc } from "@/lib/trpc/client";
 
 type AttendanceStatus = "PRESENT" | "LATE" | "HALF_DAY" | "ABSENT" | "LEAVE";
@@ -161,11 +168,59 @@ function AttendanceContent({ session }: { session: AppSessionData }) {
   const [trackingRevoked, setTrackingRevoked] = useState(false);
   const [stagingPing, setStagingPing] = useState(false);
   const [syncingPings, setSyncingPings] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [watcherActive, setWatcherActive] = useState<boolean>(
+    () => getShiftLocationWatcherState().active,
+  );
 
   useEffect(() => {
-    void getQueuedLocationCount()
-      .then((count) => setQueuedCount(count))
-      .catch(() => undefined);
+    const refreshQueue = () => {
+      void getQueuedLocationCount()
+        .then((count) => setQueuedCount(count))
+        .catch(() => undefined);
+    };
+
+    refreshQueue();
+    window.addEventListener("rami:location-queue-updated", refreshQueue);
+    return () => {
+      window.removeEventListener("rami:location-queue-updated", refreshQueue);
+      void stopShiftLocationWatcher();
+    };
+  }, []);
+
+  const startTrackingWatcher = useCallback(async () => {
+    try {
+      const state = await startShiftLocationWatcher({
+        onPingResult: (result: LocationPingEvent) => {
+          setLastStagedAt(result.recordedAt);
+          setLastStagedCoords({
+            lat: result.lat,
+            lng: result.lng,
+            accuracy: result.accuracy ?? 0,
+          });
+          void getQueuedLocationCount()
+            .then((count) => setQueuedCount(count))
+            .catch(() => undefined);
+        },
+        onRevoked: () => {
+          setTrackingRevoked(true);
+          setWatcherActive(false);
+          toast.error("Location tracking has been revoked by an administrator.");
+        },
+        onError: (err) => {
+          toast.error(err.message);
+        },
+      });
+      setWatcherActive(state.active);
+      setTrackingRevoked(false);
+    } catch (err) {
+      setWatcherActive(false);
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Failed to start shift location tracking",
+      );
+    }
   }, []);
 
   const utils = trpc.useUtils();
@@ -173,6 +228,12 @@ function AttendanceContent({ session }: { session: AppSessionData }) {
   const todayQuery = trpc.attendance.getMyToday.useQuery(undefined, {
     enabled: canView,
   });
+
+  useEffect(() => {
+    if (todayQuery.data?.record?.checkOutAt && watcherActive) {
+      void stopShiftLocationWatcher().then(() => setWatcherActive(false));
+    }
+  }, [todayQuery.data?.record?.checkOutAt, watcherActive]);
 
   const historyQuery = trpc.attendance.listMyHistory.useQuery(
     { month: selectedMonth },
@@ -220,10 +281,27 @@ function AttendanceContent({ session }: { session: AppSessionData }) {
               shiftId: todayQuery.data?.shift?.id,
             },
       );
+
+      if (canStageLocation && !trackingRevoked) {
+        const acknowledged =
+          typeof window !== "undefined" &&
+          window.localStorage.getItem("rami_location_onboarding_ack") === "1";
+        if (acknowledged) {
+          await startTrackingWatcher();
+        } else {
+          setOnboardingOpen(true);
+        }
+      }
     } finally {
       setCapturingGps(false);
     }
-  }, [checkInMutation, todayQuery.data?.shift?.id]);
+  }, [
+    canStageLocation,
+    checkInMutation,
+    startTrackingWatcher,
+    todayQuery.data?.shift?.id,
+    trackingRevoked,
+  ]);
 
   const handleCheckOut = useCallback(async () => {
     setCapturingGps(true);
@@ -243,9 +321,14 @@ function AttendanceContent({ session }: { session: AppSessionData }) {
             }
           : undefined,
       );
+      await stopShiftLocationWatcher();
+      setWatcherActive(false);
       await flushOfflineLocationQueue()
         .then(async (res) => {
           setQueuedCount(res.remainingCount);
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("rami:location-queue-updated"));
+          }
           if (res.flushedCount === 0) {
             await fetch("/api/location/batch-sync", {
               method: "POST",
@@ -282,6 +365,9 @@ function AttendanceContent({ session }: { session: AppSessionData }) {
 
       const count = await getQueuedLocationCount().catch(() => queuedCount);
       setQueuedCount(count);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("rami:location-queue-updated"));
+      }
 
       if (result.status === "revoked") {
         setTrackingRevoked(true);
@@ -307,6 +393,9 @@ function AttendanceContent({ session }: { session: AppSessionData }) {
     try {
       const res = await flushOfflineLocationQueue();
       setQueuedCount(res.remainingCount);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("rami:location-queue-updated"));
+      }
 
       if (res.flushedCount === 0) {
         const apiRes = await fetch("/api/location/batch-sync", {
@@ -606,6 +695,21 @@ function AttendanceContent({ session }: { session: AppSessionData }) {
                     Staging Ready
                   </Badge>
                 )}
+                {watcherActive ? (
+                  <Badge
+                    variant="outline"
+                    className="border-emerald-200 bg-emerald-100 text-emerald-800"
+                  >
+                    Background GPS Active
+                  </Badge>
+                ) : !trackingRevoked ? (
+                  <Badge
+                    variant="outline"
+                    className="border-slate-200 bg-slate-100 text-slate-700"
+                  >
+                    Stopped
+                  </Badge>
+                ) : null}
               </div>
               <CardDescription className="text-xs">
                 {lastStagedAt && lastStagedCoords
@@ -614,6 +718,28 @@ function AttendanceContent({ session }: { session: AppSessionData }) {
               </CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {!watcherActive && !trackingRevoked ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    const acknowledged =
+                      typeof window !== "undefined" &&
+                      window.localStorage.getItem(
+                        "rami_location_onboarding_ack",
+                      ) === "1";
+                    if (acknowledged) {
+                      void startTrackingWatcher();
+                    } else {
+                      setOnboardingOpen(true);
+                    }
+                  }}
+                  className="min-h-[44px] gap-2"
+                >
+                  <Radio className="h-4 w-4" aria-hidden="true" />
+                  <span>Enable Shift Tracking</span>
+                </Button>
+              ) : null}
               <Button
                 type="button"
                 variant="outline"
@@ -867,6 +993,22 @@ function AttendanceContent({ session }: { session: AppSessionData }) {
           )}
         </CardContent>
       </Card>
+
+      <LocationOnboardingDialog
+        open={onboardingOpen}
+        onOpenChange={setOnboardingOpen}
+        onAllowTracking={() => {
+          if (typeof window !== "undefined") {
+            window.localStorage.setItem("rami_location_onboarding_ack", "1");
+          }
+          setOnboardingOpen(false);
+          void startTrackingWatcher();
+        }}
+        onSkipTracking={() => {
+          setOnboardingOpen(false);
+          toast.info("Checked in without background GPS tracking");
+        }}
+      />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import {
   Download,
   ExternalLink,
@@ -50,6 +51,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { openExternalOrBrowser } from "@/lib/mobile/capacitor-files";
 import { trpc } from "@/lib/trpc/client";
 import type { DocumentCategory } from "@/server/db/schema/documents";
 import {
@@ -476,6 +478,10 @@ function DocumentsWorkspace({ session }: { session: AppSessionData }) {
         id: docId,
         disposition: "attachment",
       });
+      if (Capacitor.isNativePlatform()) {
+        await openExternalOrBrowser(res.downloadUrl);
+        return;
+      }
       const link = document.createElement("a");
       link.href = res.downloadUrl;
       link.download = res.fileName || fallbackName;
@@ -1163,17 +1169,13 @@ function DocumentsWorkspace({ session }: { session: AppSessionData }) {
                 <Button
                   type="button"
                   variant="outline"
-                  asChild
+                  onClick={() =>
+                    void openExternalOrBrowser(previewState.downloadUrl)
+                  }
                   className="min-h-[44px] gap-2"
                 >
-                  <a
-                    href={previewState.downloadUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                    Open in New Tab
-                  </a>
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  Open in Browser
                 </Button>
 
                 <div className="flex flex-col gap-2 sm:flex-row">

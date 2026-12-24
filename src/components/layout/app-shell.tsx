@@ -37,6 +37,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { OfflineSyncBanner } from "@/components/mobile/offline-sync-banner";
 import type { RbacModule } from "@/server/db/schema";
 
 export interface SessionUser {
@@ -391,6 +392,9 @@ export function AppShell({ title = "Rami Operations", children }: AppShellProps)
             {session.user.roleName}
           </Badge>
         </header>
+
+        {/* Offline & Pending Sync Banner */}
+        <OfflineSyncBanner />
 
         {/* Page Body */}
         <main className="flex-1 p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:p-6 md:pb-6">

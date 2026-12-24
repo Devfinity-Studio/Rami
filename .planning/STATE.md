@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-12-24)
 
 **Milestone:** v1.1 — Production Hardening, Mobile Builds & E2E Verification
-**Current focus:** Phase 14 Complete
+**Current focus:** Phase 15 Complete
 
 ## Current Position
 
-Phase: 14 of 14
-Plan: 3 of 3
+Phase: 15 of 15
+Plan: Complete
 Status: Complete
-Last activity: 2026-12-24 — Completed Phase 14 (StitchMCP UI/UX & Responsiveness Overhaul)
+Last activity: 2026-12-24 — Completed Phase 15 (Role Switcher, Role-Specific Views, Selfie + GPS + Geofenced Attendance & Per-Employee Admin Attendance)
 
 Progress: [██████████] 100%
 

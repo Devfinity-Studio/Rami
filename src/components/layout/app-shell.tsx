@@ -34,6 +34,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
@@ -213,22 +220,38 @@ export function AppShell({ title = "Rami Operations", children }: AppShellProps)
   const [loading, setLoading] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [demoRoles, setDemoRoles] = useState<
+    Array<{ id: string; name: string }>
+  >([]);
+  const [switchingRole, setSwitchingRole] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadSession() {
       try {
-        const res = await fetch("/api/auth/me", { cache: "no-store" });
-        if (!res.ok) {
+        const [meRes, rolesRes] = await Promise.all([
+          fetch("/api/auth/me", { cache: "no-store" }),
+          fetch("/api/auth/demo-role", { cache: "no-store" }).catch(() => null),
+        ]);
+        if (!meRes.ok) {
           if (!cancelled) {
             router.replace("/login");
           }
           return;
         }
-        const data = (await res.json()) as AppSessionData;
+        const data = (await meRes.json()) as AppSessionData;
         if (!cancelled) {
           setSession(data);
+        }
+        if (rolesRes?.ok) {
+          const rolesData = (await rolesRes.json()) as {
+            enabled?: boolean;
+            roles?: Array<{ id: string; name: string }>;
+          };
+          if (!cancelled && rolesData.enabled && rolesData.roles) {
+            setDemoRoles(rolesData.roles);
+          }
         }
       } catch {
         if (!cancelled) {
@@ -246,6 +269,27 @@ export function AppShell({ title = "Rami Operations", children }: AppShellProps)
       cancelled = true;
     };
   }, [router]);
+
+  const handleSwitchDemoRole = useCallback(async (roleId: string) => {
+    setSwitchingRole(true);
+    try {
+      const res = await fetch("/api/auth/demo-role", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ roleId }),
+      });
+      if (res.ok) {
+        toast.success("Switched active role");
+        window.location.reload();
+      } else {
+        toast.error("Failed to switch role");
+      }
+    } catch {
+      toast.error("Failed to switch role");
+    } finally {
+      setSwitchingRole(false);
+    }
+  }, []);
 
   const handleSignOut = useCallback(async () => {
     setSigningOut(true);
@@ -371,6 +415,27 @@ export function AppShell({ title = "Rami Operations", children }: AppShellProps)
         <header className="hidden h-16 items-center justify-between border-b border-border bg-card px-6 md:flex">
           <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
           <div className="flex items-center gap-3">
+            {demoRoles.length > 0 && (
+              <Select
+                value={session.user.roleId}
+                onValueChange={(val) => void handleSwitchDemoRole(val)}
+                disabled={switchingRole}
+              >
+                <SelectTrigger
+                  aria-label="Switch demo role"
+                  className="min-h-[40px] w-[190px]"
+                >
+                  <SelectValue placeholder="Switch role" />
+                </SelectTrigger>
+                <SelectContent>
+                  {demoRoles.map((r) => (
+                    <SelectItem key={r.id} value={r.id}>
+                      Role: {r.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
             <Badge variant="secondary">{session.user.roleName}</Badge>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -435,6 +500,29 @@ export function AppShell({ title = "Rami Operations", children }: AppShellProps)
                   <SheetDescription className="text-xs">
                     {session.user.fullName} · {session.user.roleName}
                   </SheetDescription>
+                  {demoRoles.length > 0 && (
+                    <div className="pt-2">
+                      <Select
+                        value={session.user.roleId}
+                        onValueChange={(val) => void handleSwitchDemoRole(val)}
+                        disabled={switchingRole}
+                      >
+                        <SelectTrigger
+                          aria-label="Switch mobile demo role"
+                          className="min-h-[44px] w-full"
+                        >
+                          <SelectValue placeholder="Switch role" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {demoRoles.map((r) => (
+                            <SelectItem key={r.id} value={r.id}>
+                              Role: {r.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
                 </SheetHeader>
                 <nav
                   aria-label="Mobile drawer navigation"

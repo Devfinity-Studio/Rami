@@ -7,6 +7,7 @@ import {
   ATTENDANCE_STATUSES,
   LEAVE_TYPES,
   attendanceRecords,
+  officeGeofences,
   shifts,
   users,
 } from "@/server/db/schema";
@@ -17,6 +18,7 @@ import {
   parseShiftMinutes,
   summarizePayPeriodAttendance,
 } from "@/server/lib/attendance-summary";
+import { evaluateGeofenceCheck } from "@/server/lib/geofence";
 import { recordAuditEvent } from "@/server/services/audit";
 
 const attendanceStatusSchema = z.enum(ATTENDANCE_STATUSES);
@@ -111,14 +113,20 @@ export const attendanceRouter = createTRPCRouter({
 
   checkIn: permissionProcedure("attendance", "create")
     .input(
-      z
-        .object({
-          lat: z.number().min(-90).max(90).optional(),
-          lng: z.number().min(-180).max(180).optional(),
-          accuracy: z.number().min(0).optional(),
-          shiftId: z.string().uuid().optional(),
-        })
-        .optional(),
+      z.object({
+        lat: z.number().min(-90).max(90),
+        lng: z.number().min(-180).max(180),
+        accuracy: z.number().min(0).optional(),
+        selfieDataUrl: z
+          .string()
+          .min(20, "Selfie photo is required for check-in.")
+          .max(2_000_000, "Selfie image is too large.")
+          .refine(
+            (v) => v.startsWith("data:image/"),
+            "Selfie must be a valid image data URL.",
+          ),
+        shiftId: z.string().uuid().optional(),
+      }),
     )
     .mutation(async ({ ctx, input }) => {
       const now = new Date();
@@ -138,7 +146,24 @@ export const attendanceRouter = createTRPCRouter({
         });
       }
 
-      const shift = input?.shiftId
+      const activeGeofences = await db
+        .select()
+        .from(officeGeofences)
+        .where(eq(officeGeofences.isActive, true));
+
+      const geoEval = evaluateGeofenceCheck(
+        { lat: input.lat, lng: input.lng },
+        activeGeofences,
+      );
+
+      if (!geoEval.allowed) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: `Outside office geofence (${geoEval.matchedGeofenceName ?? "Office"}): you are ${geoEval.distanceMeters}m away (allowed radius: ${geoEval.nearestRadiusMeters}m).`,
+        });
+      }
+
+      const shift = input.shiftId
         ? await db.query.shifts.findFirst({
             where: eq(shifts.id, input.shiftId),
           })
@@ -146,7 +171,7 @@ export const attendanceRouter = createTRPCRouter({
             where: eq(shifts.isDefault, true),
           });
 
-      if (input?.shiftId && !shift) {
+      if (input.shiftId && !shift) {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "Selected shift not found.",
@@ -166,9 +191,13 @@ export const attendanceRouter = createTRPCRouter({
             workDate,
             status,
             checkInAt: now,
-            checkInLat: input?.lat ?? null,
-            checkInLng: input?.lng ?? null,
-            checkInAccuracy: input?.accuracy ?? null,
+            checkInLat: input.lat,
+            checkInLng: input.lng,
+            checkInAccuracy: input.accuracy ?? null,
+            selfieDataUrl: input.selfieDataUrl,
+            geofenceId: geoEval.matchedGeofenceId,
+            geofenceDistanceMeters: geoEval.distanceMeters,
+            withinGeofence: geoEval.hasActiveGeofences ? geoEval.allowed : null,
             workedMinutes: 0,
           })
           .returning();
@@ -183,6 +212,84 @@ export const attendanceRouter = createTRPCRouter({
         }
         throw error;
       }
+    }),
+
+  listGeofences: permissionProcedure("attendance", "view").query(async () => {
+    return db
+      .select()
+      .from(officeGeofences)
+      .orderBy(desc(officeGeofences.createdAt));
+  }),
+
+  upsertGeofence: permissionProcedure("attendance", "edit")
+    .input(
+      z.object({
+        id: z.string().uuid().optional(),
+        name: z.string().trim().min(2).max(120),
+        centerLat: z.number().min(-90).max(90),
+        centerLng: z.number().min(-180).max(180),
+        radiusMeters: z.number().int().min(20).max(50_000),
+        isActive: z.boolean().default(true),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      assertAllScope(
+        ctx.scope,
+        "Only administrators can configure office geofences.",
+      );
+
+      let zone;
+      if (input.id) {
+        const [updated] = await db
+          .update(officeGeofences)
+          .set({
+            name: input.name,
+            centerLat: input.centerLat,
+            centerLng: input.centerLng,
+            radiusMeters: input.radiusMeters,
+            isActive: input.isActive,
+            updatedAt: new Date(),
+          })
+          .where(eq(officeGeofences.id, input.id))
+          .returning();
+        zone = updated;
+      } else {
+        const [inserted] = await db
+          .insert(officeGeofences)
+          .values({
+            name: input.name,
+            centerLat: input.centerLat,
+            centerLng: input.centerLng,
+            radiusMeters: input.radiusMeters,
+            isActive: input.isActive,
+            createdById: ctx.user.id,
+          })
+          .returning();
+        zone = inserted;
+      }
+
+      if (!zone) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Office geofence not found.",
+        });
+      }
+
+      await recordAuditEvent({
+        actorId: ctx.user.id,
+        action: "GEOFENCE_UPSERTED",
+        targetType: "office_geofence",
+        targetId: zone.id,
+        summary: `Configured office geofence "${zone.name}" (${zone.radiusMeters}m radius, active=${zone.isActive})`,
+        metadata: {
+          centerLat: zone.centerLat,
+          centerLng: zone.centerLng,
+          radiusMeters: zone.radiusMeters,
+          isActive: zone.isActive,
+        },
+      });
+
+      return zone;
     }),
 
   checkOut: permissionProcedure("attendance", "create")
@@ -334,6 +441,9 @@ export const attendanceRouter = createTRPCRouter({
           checkInLng: attendanceRecords.checkInLng,
           checkOutLat: attendanceRecords.checkOutLat,
           checkOutLng: attendanceRecords.checkOutLng,
+          selfieDataUrl: attendanceRecords.selfieDataUrl,
+          geofenceDistanceMeters: attendanceRecords.geofenceDistanceMeters,
+          withinGeofence: attendanceRecords.withinGeofence,
           workedMinutes: attendanceRecords.workedMinutes,
           isManualOverride: attendanceRecords.isManualOverride,
           overriddenById: attendanceRecords.overriddenById,
@@ -347,6 +457,44 @@ export const attendanceRouter = createTRPCRouter({
         .orderBy(asc(users.fullName));
 
       return rows;
+    }),
+
+  getEmployeeAttendance: permissionProcedure("attendance", "view")
+    .input(
+      z.object({
+        userId: z.string().uuid(),
+        month: monthSchema,
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      assertAllScope(
+        ctx.scope,
+        "Per-employee attendance requires all-scope attendance view permission.",
+      );
+
+      const { startDate, endDate } = getMonthDateRange(input.month);
+      const records = await db
+        .select()
+        .from(attendanceRecords)
+        .where(
+          and(
+            eq(attendanceRecords.userId, input.userId),
+            gte(attendanceRecords.workDate, startDate),
+            lte(attendanceRecords.workDate, endDate),
+          ),
+        )
+        .orderBy(desc(attendanceRecords.workDate));
+
+      const summary = summarizePayPeriodAttendance(records);
+
+      return {
+        userId: input.userId,
+        month: input.month,
+        startDate,
+        endDate,
+        records,
+        summary,
+      };
     }),
 
   adminOverride: permissionProcedure("attendance", "edit")

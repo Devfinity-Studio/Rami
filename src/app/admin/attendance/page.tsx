@@ -12,6 +12,10 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, type AppSessionData } from "@/components/layout/app-shell";
+import {
+  AdminGeofenceSection,
+  AdminPerEmployeeAttendanceSection,
+} from "@/components/attendance/admin-geofence-and-employee";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -360,7 +364,21 @@ function AdminAttendanceContent({ session }: { session: AppSessionData }) {
           <TabsTrigger value="shifts" className="min-h-[44px]">
             Shifts
           </TabsTrigger>
+          <TabsTrigger value="per-employee" className="min-h-[44px]">
+            Per-Employee
+          </TabsTrigger>
+          <TabsTrigger value="geofences" className="min-h-[44px]">
+            Office Geofences
+          </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="per-employee" className="mt-4">
+          <AdminPerEmployeeAttendanceSection />
+        </TabsContent>
+
+        <TabsContent value="geofences" className="mt-4">
+          <AdminGeofenceSection />
+        </TabsContent>
 
         {/* Daily Board Tab */}
         <TabsContent value="daily-board" className="mt-4">

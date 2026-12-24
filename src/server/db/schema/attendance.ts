@@ -53,6 +53,24 @@ export const shifts = pgTable("shifts", {
     .defaultNow(),
 });
 
+export const officeGeofences = pgTable("office_geofences", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  name: varchar("name", { length: 120 }).notNull(),
+  centerLat: doublePrecision("center_lat").notNull(),
+  centerLng: doublePrecision("center_lng").notNull(),
+  radiusMeters: integer("radius_meters").notNull().default(200),
+  isActive: boolean("is_active").notNull().default(true),
+  createdById: uuid("created_by_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
 export const attendanceRecords = pgTable(
   "attendance_records",
   {
@@ -74,6 +92,12 @@ export const attendanceRecords = pgTable(
     checkOutLat: doublePrecision("check_out_lat"),
     checkOutLng: doublePrecision("check_out_lng"),
     checkOutAccuracy: doublePrecision("check_out_accuracy"),
+    selfieDataUrl: text("selfie_data_url"),
+    geofenceId: uuid("geofence_id").references(() => officeGeofences.id, {
+      onDelete: "set null",
+    }),
+    geofenceDistanceMeters: integer("geofence_distance_meters"),
+    withinGeofence: boolean("within_geofence"),
     workedMinutes: integer("worked_minutes").notNull().default(0),
     isManualOverride: boolean("is_manual_override").notNull().default(false),
     overriddenById: uuid("overridden_by_id").references(() => users.id, {

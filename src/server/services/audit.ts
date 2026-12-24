@@ -42,7 +42,8 @@ export type AuditAction =
   | "SHARE_ACCRUED"
   | "SHARE_APPROVED"
   | "SALARY_STRUCTURE_UPSERTED"
-  | "PAYROLL_FINALIZED";
+  | "PAYROLL_FINALIZED"
+  | "GEOFENCE_UPSERTED";
 
 export interface RecordAuditEventInput {
   actorId?: string | null;

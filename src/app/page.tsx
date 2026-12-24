@@ -255,58 +255,117 @@ export default function HomePage() {
         );
         const canViewDocuments = session.permissions.documents?.canView === true;
 
+        const isAdminView =
+          session.permissions.admin_rbac?.canView ||
+          session.permissions.attendance?.scope === "all";
+
         return (
           <div className="space-y-6">
-            {/* Quick Actions Strip (2x2 on Phone, 4-col on Desktop) */}
+            {/* Role-Specific Quick Actions Strip (2x2 on Phone, 4-col on Desktop) */}
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Button
-                asChild
-                className="min-h-[52px] justify-start gap-3 rounded-xl px-4 text-sm font-semibold shadow-2xs"
-              >
-                <Link href="/attendance">
-                  <Clock className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  <span>Check In / Out</span>
-                </Link>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                className="min-h-[52px] justify-start gap-3 rounded-xl bg-card px-4 text-sm font-semibold"
-              >
-                <Link href="/crm/leads">
-                  <Briefcase
-                    className="h-5 w-5 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
-                  <span>Leads Pipeline</span>
-                </Link>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                className="min-h-[52px] justify-start gap-3 rounded-xl bg-card px-4 text-sm font-semibold"
-              >
-                <Link href="/fleet">
-                  <Truck
-                    className="h-5 w-5 shrink-0 text-amber-600"
-                    aria-hidden="true"
-                  />
-                  <span>Fleet & Fuel</span>
-                </Link>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                className="min-h-[52px] justify-start gap-3 rounded-xl bg-card px-4 text-sm font-semibold"
-              >
-                <Link href="/reports">
-                  <BarChart3
-                    className="h-5 w-5 shrink-0 text-emerald-600"
-                    aria-hidden="true"
-                  />
-                  <span>Reports</span>
-                </Link>
-              </Button>
+              {isAdminView ? (
+                <>
+                  <Button
+                    asChild
+                    className="min-h-[52px] justify-start gap-3 rounded-xl px-4 text-sm font-semibold shadow-2xs"
+                  >
+                    <Link href="/admin/attendance">
+                      <Clock className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      <span>Team Attendance</span>
+                    </Link>
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="min-h-[52px] justify-start gap-3 rounded-xl bg-card px-4 text-sm font-semibold"
+                  >
+                    <Link href="/admin/live-map">
+                      <Briefcase
+                        className="h-5 w-5 shrink-0 text-primary"
+                        aria-hidden="true"
+                      />
+                      <span>Live Field View</span>
+                    </Link>
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="min-h-[52px] justify-start gap-3 rounded-xl bg-card px-4 text-sm font-semibold"
+                  >
+                    <Link href="/payroll">
+                      <Truck
+                        className="h-5 w-5 shrink-0 text-amber-600"
+                        aria-hidden="true"
+                      />
+                      <span>Payroll Runs</span>
+                    </Link>
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="min-h-[52px] justify-start gap-3 rounded-xl bg-card px-4 text-sm font-semibold"
+                  >
+                    <Link href="/reports">
+                      <BarChart3
+                        className="h-5 w-5 shrink-0 text-emerald-600"
+                        aria-hidden="true"
+                      />
+                      <span>Reports</span>
+                    </Link>
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    asChild
+                    className="min-h-[52px] justify-start gap-3 rounded-xl px-4 text-sm font-semibold shadow-2xs"
+                  >
+                    <Link href="/attendance">
+                      <Clock className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      <span>Selfie Check-In</span>
+                    </Link>
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="min-h-[52px] justify-start gap-3 rounded-xl bg-card px-4 text-sm font-semibold"
+                  >
+                    <Link href="/crm/leads">
+                      <Briefcase
+                        className="h-5 w-5 shrink-0 text-primary"
+                        aria-hidden="true"
+                      />
+                      <span>My Leads</span>
+                    </Link>
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="min-h-[52px] justify-start gap-3 rounded-xl bg-card px-4 text-sm font-semibold"
+                  >
+                    <Link href="/documents">
+                      <FolderLock
+                        className="h-5 w-5 shrink-0 text-amber-600"
+                        aria-hidden="true"
+                      />
+                      <span>My Documents</span>
+                    </Link>
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="min-h-[52px] justify-start gap-3 rounded-xl bg-card px-4 text-sm font-semibold"
+                  >
+                    <Link href="/loans">
+                      <BarChart3
+                        className="h-5 w-5 shrink-0 text-emerald-600"
+                        aria-hidden="true"
+                      />
+                      <span>My Loans</span>
+                    </Link>
+                  </Button>
+                </>
+              )}
             </div>
 
             <div className="grid gap-6 lg:grid-cols-12">

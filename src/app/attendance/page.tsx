@@ -7,7 +7,6 @@ import {
   ChevronRight,
   Clock,
   Loader2,
-  LogIn,
   LogOut,
   MapPin,
   MapPinOff,
@@ -17,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, type AppSessionData } from "@/components/layout/app-shell";
+import { SelfieCheckInPanel } from "@/components/attendance/selfie-checkin-panel";
 import { LocationOnboardingDialog } from "@/components/mobile/location-onboarding-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -262,25 +262,20 @@ function AttendanceContent({ session }: { session: AppSessionData }) {
     },
   });
 
-  const handleCheckIn = useCallback(async () => {
-    setCapturingGps(true);
-    try {
-      const coords = await capturePosition();
-      if (!coords) {
-        toast.info("Location unavailable — checking in without GPS coordinates");
-      }
-      await checkInMutation.mutateAsync(
-        coords
-          ? {
-              lat: coords.lat,
-              lng: coords.lng,
-              accuracy: coords.accuracy,
-              shiftId: todayQuery.data?.shift?.id,
-            }
-          : {
-              shiftId: todayQuery.data?.shift?.id,
-            },
-      );
+  const handleSelfieCheckIn = useCallback(
+    async (payload: {
+      lat: number;
+      lng: number;
+      accuracy: number;
+      selfieDataUrl: string;
+    }) => {
+      await checkInMutation.mutateAsync({
+        lat: payload.lat,
+        lng: payload.lng,
+        accuracy: payload.accuracy,
+        selfieDataUrl: payload.selfieDataUrl,
+        shiftId: todayQuery.data?.shift?.id,
+      });
 
       if (canStageLocation && !trackingRevoked) {
         const acknowledged =
@@ -292,16 +287,15 @@ function AttendanceContent({ session }: { session: AppSessionData }) {
           setOnboardingOpen(true);
         }
       }
-    } finally {
-      setCapturingGps(false);
-    }
-  }, [
-    canStageLocation,
-    checkInMutation,
-    startTrackingWatcher,
-    todayQuery.data?.shift?.id,
-    trackingRevoked,
-  ]);
+    },
+    [
+      canStageLocation,
+      checkInMutation,
+      startTrackingWatcher,
+      todayQuery.data?.shift?.id,
+      trackingRevoked,
+    ],
+  );
 
   const handleCheckOut = useCallback(async () => {
     setCapturingGps(true);
@@ -532,22 +526,9 @@ function AttendanceContent({ session }: { session: AppSessionData }) {
                 Loading...
               </Button>
             ) : !todayRecord ? (
-              <Button
-                type="button"
-                disabled={isBusy || !canCreate}
-                onClick={handleCheckIn}
-                className="min-h-[44px] min-w-[150px]"
-              >
-                {isBusy ? (
-                  <Loader2
-                    className="mr-2 h-4 w-4 animate-spin"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <LogIn className="mr-2 h-4 w-4" aria-hidden="true" />
-                )}
-                {capturingGps ? "Locating..." : "Check In Now"}
-              </Button>
+              <Badge variant="secondary" className="min-h-[36px] px-3">
+                Selfie + GPS Required Below
+              </Badge>
             ) : todayRecord.checkInAt && !todayRecord.checkOutAt ? (
               <Button
                 type="button"
@@ -579,6 +560,15 @@ function AttendanceContent({ session }: { session: AppSessionData }) {
             )}
           </div>
         </CardHeader>
+
+        {!todayRecord && !todayQuery.isLoading && canCreate ? (
+          <CardContent className="border-t border-border pt-4">
+            <SelfieCheckInPanel
+              disabled={checkInMutation.isPending}
+              onSubmitCheckIn={handleSelfieCheckIn}
+            />
+          </CardContent>
+        ) : null}
 
         {todayRecord ? (
           <CardContent className="grid gap-3 border-t border-border pt-4 sm:grid-cols-3">

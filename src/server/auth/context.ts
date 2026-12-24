@@ -104,7 +104,29 @@ async function loadUserContext(
   return userCtx;
 }
 
-async function loadDemoUserContext(): Promise<AuthenticatedUserContext | null> {
+export const DEMO_ROLE_COOKIE = "rami_demo_role_id";
+
+function extractDemoRoleId(
+  source: Request | { headers: Headers; cookies?: { get(name: string): { value: string } | undefined } },
+): string | null {
+  const headerVal = source.headers.get("x-demo-role-id");
+  if (headerVal) return headerVal.trim();
+
+  if ("cookies" in source && source.cookies) {
+    const c = source.cookies.get(DEMO_ROLE_COOKIE);
+    if (c?.value) return c.value;
+  }
+
+  const cookieHeader = source.headers.get("cookie");
+  if (cookieHeader) {
+    return parseCookieValue(cookieHeader, DEMO_ROLE_COOKIE);
+  }
+  return null;
+}
+
+async function loadDemoUserContext(
+  source: Request | { headers: Headers; cookies?: { get(name: string): { value: string } | undefined } },
+): Promise<AuthenticatedUserContext | null> {
   const demoEmail = env.SEED_ADMIN_EMAIL.trim().toLowerCase();
   const byEmail = await db
     .select({
@@ -123,28 +145,47 @@ async function loadDemoUserContext(): Promise<AuthenticatedUserContext | null> {
     .where(eq(users.email, demoEmail))
     .limit(1);
 
-  if (byEmail[0]?.status === "ACTIVE") {
-    return byEmail[0];
+  let baseUser = byEmail[0]?.status === "ACTIVE" ? byEmail[0] : null;
+  if (!baseUser) {
+    const anyActive = await db
+      .select({
+        id: users.id,
+        employeeCode: users.employeeCode,
+        email: users.email,
+        fullName: users.fullName,
+        roleId: users.roleId,
+        roleName: roles.name,
+        isSystemRole: roles.isSystem,
+        status: users.status,
+        tokenVersion: users.tokenVersion,
+      })
+      .from(users)
+      .innerJoin(roles, eq(users.roleId, roles.id))
+      .where(eq(users.status, "ACTIVE"))
+      .limit(1);
+    baseUser = anyActive[0] ?? null;
   }
 
-  const anyActive = await db
-    .select({
-      id: users.id,
-      employeeCode: users.employeeCode,
-      email: users.email,
-      fullName: users.fullName,
-      roleId: users.roleId,
-      roleName: roles.name,
-      isSystemRole: roles.isSystem,
-      status: users.status,
-      tokenVersion: users.tokenVersion,
-    })
-    .from(users)
-    .innerJoin(roles, eq(users.roleId, roles.id))
-    .where(eq(users.status, "ACTIVE"))
-    .limit(1);
+  if (!baseUser) return null;
 
-  return anyActive[0] ?? null;
+  const requestedRoleId = extractDemoRoleId(source);
+  if (requestedRoleId && requestedRoleId !== baseUser.roleId) {
+    const [targetRole] = await db
+      .select()
+      .from(roles)
+      .where(eq(roles.id, requestedRoleId))
+      .limit(1);
+    if (targetRole) {
+      return {
+        ...baseUser,
+        roleId: targetRole.id,
+        roleName: targetRole.name,
+        isSystemRole: targetRole.isSystem,
+      };
+    }
+  }
+
+  return baseUser;
 }
 
 export async function getAuthContext(
@@ -156,7 +197,7 @@ export async function getAuthContext(
       env.NODE_ENV === "development" &&
       env.DEMO_OPEN_ACCESS === "true"
     ) {
-      return loadDemoUserContext();
+      return loadDemoUserContext(source);
     }
     return null;
   }

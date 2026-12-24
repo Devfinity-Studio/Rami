@@ -1,0 +1,40 @@
+{
+  "mode": "implement",
+  "objective": "Establish Next.js 15 + Neon Postgres + Upstash Redis foundation, dual-mode auth, dynamic RBAC with immediate Redis invalidation, audit log, and Vitest verification harness",
+  "acceptance_criteria": [
+    "AUTH-01: POST /api/auth/login authenticates email/password via bcryptjs, sets HttpOnly cookie, and returns Bearer JWT",
+    "AUTH-02: GET /api/auth/me persists session across refresh and POST /api/auth/logout clears session",
+    "AUTH-03: Admin role CRUD (create, edit, clone, delete) persists per-module permissions and scope in role_permissions",
+    "AUTH-04: Admin employee CRUD supports role assignment and account suspension with tokenVersion revocation",
+    "AUTH-05: requirePermission enforces RBAC on all API/tRPC endpoints and immediately invalidates Redis cache on role edits",
+    "AUTH-06: audit_logs records role changes, permission edits, account suspensions, and login failures",
+    "QUAL-01: npx tsc --noEmit, npm run lint, and npm run build pass with exit code 0",
+    "QUAL-02: npx vitest run passes all auth, RBAC, and audit log test suites with 0 failures"
+  ],
+  "non_goals": [
+    "Do not implement Document Vault (Phase 2), Attendance (Phase 3), or Capacitor native build (Phase 5)",
+    "Do not use Next.js output: 'export'"
+  ],
+  "risk": "high",
+  "budget": "balanced",
+  "allowed_write_scope": [
+    "package.json",
+    "tsconfig.json",
+    "eslint.config.js",
+    "vitest.config.ts",
+    "next.config.ts",
+    "components.json",
+    ".env.example",
+    ".gravitas/",
+    "src/",
+    "tests/",
+    "drizzle/"
+  ],
+  "verification": "suite",
+  "validators": [
+    { "id": "typecheck", "command": "npx tsc --noEmit" },
+    { "id": "lint", "command": "npm run lint" },
+    { "id": "unit", "command": "npx vitest run" },
+    { "id": "build", "command": "npm run build" }
+  ]
+}

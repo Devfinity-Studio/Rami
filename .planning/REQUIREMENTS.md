@@ -25,7 +25,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Live Location Tracking (`virat-crm` Pattern)
 
-- [ ] **LOC-01**: Capacitor mobile app captures shift-coupled background GPS (`@capacitor-community/background-geolocation`) with browser geolocation fallback and foreground service notification
+- [x] **LOC-01**: Capacitor mobile app captures shift-coupled background GPS (`@capacitor-community/background-geolocation`) with browser geolocation fallback and foreground service notification
 - [x] **LOC-02**: Client buffers coordinates in IndexedDB (`idb`) when offline and stages live pings to `/api/location/stage` (Upstash Redis `user:loc:<id>` + staging list)
 - [x] **LOC-03**: `/api/location/batch-sync` drains staged Redis queues atomically (`RENAME`/Lua + commit-before-trim + idempotency key) into Postgres every 4h window or on punch-out
 - [x] **LOC-04**: Admin can trigger `/api/location/emergency-revoke` to immediately stop a user's field tracking and block `/api/location/stage` without breaking auth
@@ -78,8 +78,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Capacitor Mobile & Gravitas Reliability
 
-- [ ] **MOBL-01**: Capacitor iOS/Android shell wraps the hosted web app (`server.url` + `errorPath: "error.html"`), with native-feeling mobile navigation and two-step background location permission onboarding
-- [ ] **MOBL-02**: Mobile app handles offline network transitions gracefully (offline banner, IndexedDB location queue, auto-flush on reconnect)
+- [x] **MOBL-01**: Capacitor iOS/Android shell wraps the hosted web app (`server.url` + `errorPath: "error.html"`), with native-feeling mobile navigation and two-step background location permission onboarding
+- [x] **MOBL-02**: Mobile app handles offline network transitions gracefully (offline banner, IndexedDB location queue, auto-flush on reconnect)
 - [x] **QUAL-01**: Every phase defines a Gravitas `contract.json` with acceptance criteria and executable validators (typecheck, lint, unit/integration tests, build)
 - [x] **QUAL-02**: Core financial, odometer/fuel, RBAC, and location batch-sync logic is covered by automated Vitest test suites
 
@@ -116,8 +116,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DOCS-01..04 | Phase 2 | Complete |
 | ATTN-01..04 | Phase 3 | Complete |
 | LOC-02..06 | Phase 4 | Complete |
-| LOC-01 | Phase 5 | Pending |
-| MOBL-01..02 | Phase 5 | Pending |
+| LOC-01 | Phase 5 | Complete |
+| MOBL-01..02 | Phase 5 | Complete |
 | CRM-01..05 | Phase 6 | Pending |
 | FLET-01..05 | Phase 7 | Pending |
 | LOAN-01, LOAN-03, LOAN-04 | Phase 8 | Pending |

@@ -94,6 +94,26 @@ export const employeesRouter = createTRPCRouter({
     },
   ),
 
+  getById: permissionProcedure("admin_rbac", "view")
+    .input(z.object({ id: z.string().uuid() }))
+    .query(async ({ input }) => {
+      const [employee] = await db
+        .select(SAFE_USER_SELECT)
+        .from(users)
+        .innerJoin(roles, eq(users.roleId, roles.id))
+        .where(eq(users.id, input.id))
+        .limit(1);
+
+      if (!employee) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Employee not found.",
+        });
+      }
+
+      return employee;
+    }),
+
   create: permissionProcedure("admin_rbac", "create")
     .input(
       z.object({

@@ -31,7 +31,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -74,18 +73,6 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
   const [roleFilter, setRoleFilter] = useState<string>("ALL");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
 
-  // Add / Edit dialog state
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingEmployee, setEditingEmployee] = useState<EmployeeItem | null>(
-    null,
-  );
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [employeeCode, setEmployeeCode] = useState("");
-  const [password, setPassword] = useState("");
-  const [roleId, setRoleId] = useState("");
-  const [supervisorId, setSupervisorId] = useState<string>("NONE");
-
   // Suspend / Reactivate confirmation state
   const [statusTarget, setStatusTarget] = useState<{
     employee: EmployeeItem;
@@ -121,30 +108,6 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
   const hasActiveFilters =
     search.trim().length > 0 || roleFilter !== "ALL" || statusFilter !== "ALL";
 
-  const createMutation = trpc.employees.create.useMutation({
-    onSuccess: async (created) => {
-      toast.success(`Employee "${created.fullName}" created`);
-      setFormOpen(false);
-      resetForm();
-      await utils.employees.list.invalidate();
-    },
-    onError: (err) => {
-      toast.error(err.message);
-    },
-  });
-
-  const updateMutation = trpc.employees.update.useMutation({
-    onSuccess: async (updated) => {
-      toast.success(`Employee "${updated.fullName}" updated`);
-      setFormOpen(false);
-      resetForm();
-      await utils.employees.list.invalidate();
-    },
-    onError: (err) => {
-      toast.error(err.message);
-    },
-  });
-
   const setStatusMutation = trpc.employees.setStatus.useMutation({
     onSuccess: async (updated) => {
       toast.success(
@@ -159,55 +122,6 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
       toast.error(err.message);
     },
   });
-
-  function resetForm() {
-    setEditingEmployee(null);
-    setFullName("");
-    setEmail("");
-    setEmployeeCode("");
-    setPassword("");
-    setRoleId(rolesList[0]?.id ?? "");
-    setSupervisorId("NONE");
-  }
-
-  function openEditDialog(employee: EmployeeItem) {
-    setEditingEmployee(employee);
-    setFullName(employee.fullName);
-    setEmail(employee.email);
-    setEmployeeCode(employee.employeeCode ?? "");
-    setPassword("");
-    setRoleId(employee.roleId);
-    setSupervisorId(employee.supervisorId ?? "NONE");
-    setFormOpen(true);
-  }
-
-  function handleFormSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!roleId) {
-      toast.error("Please select a role.");
-      return;
-    }
-
-    if (editingEmployee) {
-      updateMutation.mutate({
-        id: editingEmployee.id,
-        fullName: fullName.trim(),
-        email: email.trim(),
-        employeeCode: employeeCode.trim() || null,
-        roleId,
-        supervisorId: supervisorId === "NONE" ? null : supervisorId,
-      });
-    } else {
-      createMutation.mutate({
-        fullName: fullName.trim(),
-        email: email.trim(),
-        employeeCode: employeeCode.trim() || null,
-        password,
-        roleId,
-        supervisorId: supervisorId === "NONE" ? null : supervisorId,
-      });
-    }
-  }
 
   if (!canView) {
     return (
@@ -225,8 +139,6 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
       </Card>
     );
   }
-
-  const isMutating = createMutation.isPending || updateMutation.isPending;
 
   return (
     <div className="space-y-6">
@@ -414,17 +326,18 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
                             <TableCell className="text-right">
                               <div className="flex justify-end gap-2">
                                 <Button
-                                  type="button"
+                                  asChild
                                   variant="outline"
                                   size="sm"
                                   className="min-h-[44px]"
-                                  onClick={() => openEditDialog(emp)}
                                 >
-                                  <Pencil
-                                    className="mr-1.5 h-3.5 w-3.5"
-                                    aria-hidden="true"
-                                  />
-                                  Edit
+                                  <Link href={`/admin/employees/${emp.id}/edit`}>
+                                    <Pencil
+                                      className="mr-1.5 h-3.5 w-3.5"
+                                      aria-hidden="true"
+                                    />
+                                    Edit
+                                  </Link>
                                 </Button>
                                 {isSuspended ? (
                                   <Button
@@ -517,12 +430,13 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
                         {canEdit && (
                           <div className="flex gap-2 pt-1">
                             <Button
-                              type="button"
+                              asChild
                               variant="outline"
                               className="min-h-[44px] flex-1"
-                              onClick={() => openEditDialog(emp)}
                             >
-                              Edit
+                              <Link href={`/admin/employees/${emp.id}/edit`}>
+                                Edit
+                              </Link>
                             </Button>
                             {isSuspended ? (
                               <Button
@@ -565,151 +479,6 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
           )}
         </CardContent>
       </Card>
-
-      {/* Add / Edit Employee Dialog */}
-      <Dialog
-        open={formOpen}
-        onOpenChange={(open) => {
-          setFormOpen(open);
-          if (!open) resetForm();
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {editingEmployee ? "Edit Employee" : "Add Employee"}
-            </DialogTitle>
-            <DialogDescription>
-              {editingEmployee
-                ? "Update employee profile details and assigned role."
-                : "Create a new employee account with an initial password and role."}
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleFormSubmit} className="space-y-4 py-2">
-            <div className="space-y-2">
-              <Label htmlFor="emp-fullname" className="text-xs font-semibold">
-                Full Name
-              </Label>
-              <Input
-                id="emp-fullname"
-                required
-                minLength={2}
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="e.g., Arjun Mehta"
-                className="min-h-[44px]"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="emp-email" className="text-xs font-semibold">
-                Email
-              </Label>
-              <Input
-                id="emp-email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="arjun@company.com"
-                className="min-h-[44px]"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="emp-code" className="text-xs font-semibold">
-                Employee Code (Optional)
-              </Label>
-              <Input
-                id="emp-code"
-                value={employeeCode}
-                onChange={(e) => setEmployeeCode(e.target.value)}
-                placeholder="EMP-042"
-                className="min-h-[44px]"
-              />
-            </div>
-
-            {!editingEmployee && (
-              <div className="space-y-2">
-                <Label htmlFor="emp-password" className="text-xs font-semibold">
-                  Initial Password
-                </Label>
-                <Input
-                  id="emp-password"
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 6 characters"
-                  className="min-h-[44px]"
-                />
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <Label htmlFor="emp-role" className="text-xs font-semibold">
-                Role
-              </Label>
-              <Select value={roleId} onValueChange={setRoleId}>
-                <SelectTrigger id="emp-role" className="min-h-[44px]">
-                  <SelectValue placeholder="Select a role" />
-                </SelectTrigger>
-                <SelectContent>
-                  {rolesList.map((role) => (
-                    <SelectItem key={role.id} value={role.id}>
-                      {role.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="emp-supervisor" className="text-xs font-semibold">
-                Supervisor (Optional)
-              </Label>
-              <Select value={supervisorId} onValueChange={setSupervisorId}>
-                <SelectTrigger id="emp-supervisor" className="min-h-[44px]">
-                  <SelectValue placeholder="No supervisor assigned" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="NONE">No supervisor</SelectItem>
-                  {employeesList
-                    .filter((emp) => emp.id !== editingEmployee?.id)
-                    .map((emp) => (
-                      <SelectItem key={emp.id} value={emp.id}>
-                        {emp.fullName} ({emp.roleName})
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setFormOpen(false)}
-                className="min-h-[44px]"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                disabled={isMutating}
-                className="min-h-[44px]"
-              >
-                {isMutating
-                  ? "Saving..."
-                  : editingEmployee
-                    ? "Save Changes"
-                    : "Create Employee"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
 
       {/* Suspend / Reactivate Confirmation Dialog */}
       <Dialog

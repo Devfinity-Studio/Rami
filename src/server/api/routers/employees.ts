@@ -14,6 +14,7 @@ const SAFE_USER_SELECT = {
   fullName: users.fullName,
   email: users.email,
   roleId: users.roleId,
+  supervisorId: users.supervisorId,
   roleName: roles.name,
   isSystemRole: roles.isSystem,
   status: users.status,
@@ -75,6 +76,7 @@ export const employeesRouter = createTRPCRouter({
         employeeCode: z.string().trim().max(32).optional().nullable(),
         password: z.string().min(6).max(128),
         roleId: z.string().uuid(),
+        supervisorId: z.string().uuid().optional().nullable(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -132,6 +134,7 @@ export const employeesRouter = createTRPCRouter({
           employeeCode: normalizedCode,
           passwordHash,
           roleId: role.id,
+          supervisorId: input.supervisorId ?? null,
           status: "ACTIVE",
         })
         .returning({
@@ -140,6 +143,7 @@ export const employeesRouter = createTRPCRouter({
           fullName: users.fullName,
           email: users.email,
           roleId: users.roleId,
+          supervisorId: users.supervisorId,
           status: users.status,
           tokenVersion: users.tokenVersion,
           lastLoginAt: users.lastLoginAt,
@@ -183,6 +187,7 @@ export const employeesRouter = createTRPCRouter({
         email: z.string().trim().email().max(255),
         employeeCode: z.string().trim().max(32).optional().nullable(),
         roleId: z.string().uuid(),
+        supervisorId: z.string().uuid().optional().nullable(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -262,6 +267,13 @@ export const employeesRouter = createTRPCRouter({
         });
       }
 
+      if (input.supervisorId && input.supervisorId === existing.id) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "An employee cannot be their own supervisor.",
+        });
+      }
+
       const [updated] = await db
         .update(users)
         .set({
@@ -269,6 +281,9 @@ export const employeesRouter = createTRPCRouter({
           email: normalizedEmail,
           employeeCode: normalizedCode,
           roleId: role.id,
+          ...(input.supervisorId !== undefined
+            ? { supervisorId: input.supervisorId }
+            : {}),
           updatedAt: new Date(),
         })
         .where(eq(users.id, existing.id))
@@ -278,6 +293,7 @@ export const employeesRouter = createTRPCRouter({
           fullName: users.fullName,
           email: users.email,
           roleId: users.roleId,
+          supervisorId: users.supervisorId,
           status: users.status,
           tokenVersion: users.tokenVersion,
           lastLoginAt: users.lastLoginAt,

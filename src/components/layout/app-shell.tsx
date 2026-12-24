@@ -8,6 +8,7 @@ import {
   Briefcase,
   Building2,
   CalendarCheck,
+  Camera,
   Clock,
   CreditCard,
   FileText,
@@ -121,6 +122,13 @@ const NAV_ITEMS: NavItem[] = [
     group: "Core",
     requiredModule: "attendance",
     requiredScope: "all",
+  },
+  {
+    label: "Supervisor Attendance",
+    href: "/supervisor/attendance",
+    icon: Camera,
+    group: "Core",
+    requiredModule: "attendance",
   },
   {
     label: "Live Field View",

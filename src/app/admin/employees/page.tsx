@@ -54,6 +54,7 @@ interface EmployeeItem {
   fullName: string;
   email: string;
   roleId: string;
+  supervisorId: string | null;
   roleName: string;
   isSystemRole: boolean;
   status: "ACTIVE" | "SUSPENDED";
@@ -82,6 +83,7 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
   const [employeeCode, setEmployeeCode] = useState("");
   const [password, setPassword] = useState("");
   const [roleId, setRoleId] = useState("");
+  const [supervisorId, setSupervisorId] = useState<string>("NONE");
 
   // Suspend / Reactivate confirmation state
   const [statusTarget, setStatusTarget] = useState<{
@@ -164,6 +166,7 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
     setEmployeeCode("");
     setPassword("");
     setRoleId(rolesList[0]?.id ?? "");
+    setSupervisorId("NONE");
   }
 
   function openCreateDialog() {
@@ -179,6 +182,7 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
     setEmployeeCode(employee.employeeCode ?? "");
     setPassword("");
     setRoleId(employee.roleId);
+    setSupervisorId(employee.supervisorId ?? "NONE");
     setFormOpen(true);
   }
 
@@ -196,6 +200,7 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
         email: email.trim(),
         employeeCode: employeeCode.trim() || null,
         roleId,
+        supervisorId: supervisorId === "NONE" ? null : supervisorId,
       });
     } else {
       createMutation.mutate({
@@ -204,6 +209,7 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
         employeeCode: employeeCode.trim() || null,
         password,
         roleId,
+        supervisorId: supervisorId === "NONE" ? null : supervisorId,
       });
     }
   }
@@ -664,6 +670,27 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
                       {role.name}
                     </SelectItem>
                   ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="emp-supervisor" className="text-xs font-semibold">
+                Supervisor (Optional)
+              </Label>
+              <Select value={supervisorId} onValueChange={setSupervisorId}>
+                <SelectTrigger id="emp-supervisor" className="min-h-[44px]">
+                  <SelectValue placeholder="No supervisor assigned" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="NONE">No supervisor</SelectItem>
+                  {employeesList
+                    .filter((emp) => emp.id !== editingEmployee?.id)
+                    .map((emp) => (
+                      <SelectItem key={emp.id} value={emp.id}>
+                        {emp.fullName} ({emp.roleName})
+                      </SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
             </div>

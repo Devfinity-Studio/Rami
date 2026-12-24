@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, asc, desc, eq, gte, ilike, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, lte, or } from "drizzle-orm";
 import { z } from "zod";
 import { createTRPCRouter, permissionProcedure } from "@/server/api/trpc";
 import { db } from "@/server/db";
@@ -844,5 +844,207 @@ export const attendanceRouter = createTRPCRouter({
         email: entry.email,
         ...summarizePayPeriodAttendance(entry.records),
       }));
+    }),
+
+  listLinkedEmployees: permissionProcedure("attendance", "view")
+    .input(
+      z
+        .object({
+          workDate: workDateSchema.optional(),
+        })
+        .optional(),
+    )
+    .query(async ({ ctx, input }) => {
+      const targetDate = input?.workDate ?? formatWorkDate(new Date());
+      const whereClause =
+        ctx.scope === "all"
+          ? eq(users.status, "ACTIVE")
+          : and(eq(users.status, "ACTIVE"), eq(users.supervisorId, ctx.user.id));
+
+      const linkedUsers = await db
+        .select({
+          id: users.id,
+          employeeCode: users.employeeCode,
+          fullName: users.fullName,
+          email: users.email,
+          supervisorId: users.supervisorId,
+        })
+        .from(users)
+        .where(whereClause)
+        .orderBy(asc(users.fullName));
+
+      if (linkedUsers.length === 0) {
+        return {
+          workDate: targetDate,
+          employees: [],
+        };
+      }
+
+      const userIds = linkedUsers.map((u) => u.id);
+      const records = await db
+        .select({
+          id: attendanceRecords.id,
+          userId: attendanceRecords.userId,
+          status: attendanceRecords.status,
+          checkInAt: attendanceRecords.checkInAt,
+          checkOutAt: attendanceRecords.checkOutAt,
+          selfieDataUrl: attendanceRecords.selfieDataUrl,
+          notes: attendanceRecords.notes,
+        })
+        .from(attendanceRecords)
+        .where(
+          and(
+            eq(attendanceRecords.workDate, targetDate),
+            inArray(attendanceRecords.userId, userIds),
+          ),
+        );
+
+      const recordByUserId = new Map(records.map((r) => [r.userId, r]));
+
+      return {
+        workDate: targetDate,
+        employees: linkedUsers.map((u) => ({
+          ...u,
+          todayRecord: recordByUserId.get(u.id) ?? null,
+        })),
+      };
+    }),
+
+  supervisorMarkWithPhoto: permissionProcedure("attendance", "create")
+    .input(
+      z.object({
+        employeeId: z.string().uuid(),
+        photoDataUrl: z
+          .string()
+          .min(32, "Captured photo is required.")
+          .max(2_500_000, "Photo payload is too large.")
+          .refine(
+            (val) => val.startsWith("data:image/"),
+            "Photo must be a valid image data URL.",
+          ),
+        lat: z.number().min(-90).max(90).optional().nullable(),
+        lng: z.number().min(-180).max(180).optional().nullable(),
+        notes: z.string().trim().max(500).optional().nullable(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const targetUser = await db.query.users.findFirst({
+        where: eq(users.id, input.employeeId),
+      });
+
+      if (!targetUser) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Employee not found.",
+        });
+      }
+
+      if (ctx.scope === "own" && targetUser.supervisorId !== ctx.user.id) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message:
+            "You can only mark attendance for employees linked to you.",
+        });
+      }
+
+      const now = new Date();
+      const workDate = formatWorkDate(now);
+
+      const defaultShift = await db.query.shifts.findFirst({
+        where: eq(shifts.isDefault, true),
+      });
+
+      const status = defaultShift
+        ? evaluateCheckInStatus(
+            now,
+            defaultShift.startTime,
+            defaultShift.graceMinutes,
+          )
+        : "PRESENT";
+
+      const existing = await db.query.attendanceRecords.findFirst({
+        where: and(
+          eq(attendanceRecords.userId, targetUser.id),
+          eq(attendanceRecords.workDate, workDate),
+        ),
+      });
+
+      let savedId: string;
+
+      if (existing) {
+        const [updated] = await db
+          .update(attendanceRecords)
+          .set({
+            status,
+            shiftId: existing.shiftId ?? defaultShift?.id ?? null,
+            checkInAt: existing.checkInAt ?? now,
+            checkInLat:
+              input.lat !== undefined ? input.lat : existing.checkInLat,
+            checkInLng:
+              input.lng !== undefined ? input.lng : existing.checkInLng,
+            selfieDataUrl: input.photoDataUrl,
+            overriddenById: ctx.user.id,
+            auditReason: "Supervisor photo check-in",
+            notes: input.notes ?? existing.notes,
+            updatedAt: now,
+          })
+          .where(eq(attendanceRecords.id, existing.id))
+          .returning({ id: attendanceRecords.id });
+
+        if (!updated) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Failed to update attendance record.",
+          });
+        }
+        savedId = updated.id;
+      } else {
+        const [created] = await db
+          .insert(attendanceRecords)
+          .values({
+            userId: targetUser.id,
+            shiftId: defaultShift?.id ?? null,
+            workDate,
+            status,
+            checkInAt: now,
+            checkInLat: input.lat ?? null,
+            checkInLng: input.lng ?? null,
+            selfieDataUrl: input.photoDataUrl,
+            overriddenById: ctx.user.id,
+            auditReason: "Supervisor photo check-in",
+            notes: input.notes ?? null,
+          })
+          .returning({ id: attendanceRecords.id });
+
+        if (!created) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Failed to create attendance record.",
+          });
+        }
+        savedId = created.id;
+      }
+
+      await recordAuditEvent({
+        actorId: ctx.user.id,
+        action: "ATTENDANCE_OVERRIDDEN",
+        targetType: "attendance",
+        targetId: savedId,
+        summary: `Supervisor photo check-in for ${targetUser.fullName} on ${workDate} (${status})`,
+        metadata: {
+          employeeId: targetUser.id,
+          workDate,
+          status,
+          hasGps: input.lat != null && input.lng != null,
+        },
+      });
+
+      return {
+        id: savedId,
+        employeeId: targetUser.id,
+        workDate,
+        status,
+        checkInAt: now,
+      };
     }),
 });

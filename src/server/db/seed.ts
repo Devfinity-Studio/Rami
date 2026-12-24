@@ -97,6 +97,39 @@ async function seed() {
       });
   }
 
+  const supervisorRole = await ensureRole(
+    "Supervisor",
+    "Site/team supervisor who can mark photo attendance for linked employees only.",
+    false,
+  );
+
+  const SUPERVISOR_MODULES = new Set<RbacModule>([
+    "attendance",
+    "location",
+    "documents",
+    "crm",
+    "fleet",
+  ]);
+
+  for (const mod of RBAC_MODULES) {
+    const enabled = SUPERVISOR_MODULES.has(mod);
+    await db
+      .insert(rolePermissions)
+      .values({
+        roleId: supervisorRole.id,
+        module: mod,
+        canView: enabled,
+        canCreate: mod === "attendance" || mod === "crm",
+        canEdit: mod === "attendance" || mod === "crm",
+        canDelete: false,
+        canExport: false,
+        scope: "own",
+      })
+      .onConflictDoNothing({
+        target: [rolePermissions.roleId, rolePermissions.module],
+      });
+  }
+
   const adminEmail = env.SEED_ADMIN_EMAIL.trim().toLowerCase();
   const existingAdmin = await db.query.users.findFirst({
     where: eq(users.email, adminEmail),

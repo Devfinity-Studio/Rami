@@ -76,6 +76,7 @@ export const users = pgTable("users", {
   roleId: uuid("role_id")
     .notNull()
     .references(() => roles.id, { onDelete: "restrict" }),
+  supervisorId: uuid("supervisor_id"),
   status: userStatusEnum("status").notNull().default("ACTIVE"),
   tokenVersion: integer("token_version").notNull().default(1),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),

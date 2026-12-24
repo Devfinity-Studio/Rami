@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-12-24)
 
 **Core value:** Admins and employees have a single, reliable source of truth for daily attendance, live field presence, financial payouts (salary, loans, and percentage shares), fleet mileage/fuel costs, and customer/lead pipelines — with zero manual spreadsheet reconciliation and verifiable auditability.
-**Current focus:** Phase 7 — Fleet, Mileage & Fuel Calculator
+**Current focus:** Phase 8 — Loans & Percentage Shares Ledgers
 
 ## Current Position
 
-Phase: 7 of 10 (Fleet, Mileage & Fuel Calculator)
+Phase: 8 of 10 (Loans & Percentage Shares Ledgers)
 Plan: 0 of TBD in current phase
 Status: Ready to plan
-Last activity: 2026-12-24 — Completed Phase 6 (Lead & Customer Manager (CRM))
+Last activity: 2026-12-24 — Completed Phase 7 (Fleet, Mileage & Fuel Calculator)
 
-Progress: [██████░░░░] 60%
+Progress: [███████░░░] 70%
 
 ## Performance Metrics
 
@@ -62,6 +62,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-24 22:35
-Stopped at: Phase 6 complete and verified; ready for Phase 7
+Last session: 2026-12-24 22:48
+Stopped at: Phase 7 complete and verified; ready for Phase 8
 Resume file: None

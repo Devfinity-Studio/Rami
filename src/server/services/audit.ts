@@ -29,7 +29,12 @@ export type AuditAction =
   | "CRM_DEAL_CREATED"
   | "CRM_DEAL_WON"
   | "CRM_INTERACTION_LOGGED"
-  | "CRM_CUSTOMER_DOCUMENT_ATTACHED";
+  | "CRM_CUSTOMER_DOCUMENT_ATTACHED"
+  | "FLEET_VEHICLE_UPSERTED"
+  | "FLEET_VEHICLE_ASSIGNED"
+  | "FLEET_VEHICLE_RETURNED"
+  | "FLEET_ODOMETER_LOGGED"
+  | "FLEET_FUEL_LOGGED";
 
 export interface RecordAuditEventInput {
   actorId?: string | null;

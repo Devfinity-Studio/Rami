@@ -16,7 +16,7 @@ Rami is delivered in 10 fine-grained vertical-slice MVP phases, starting from th
 - [x] **Phase 4: Live Location Tracking Pipeline (`virat-crm` Pattern)** - Redis telemetry staging, atomic 4h/punch-out Postgres batch-sync, emergency revoke, Leaflet Live Field View, and historical route playback
 - [x] **Phase 5: Capacitor Mobile Shell, Background GPS & Offline Resilience** - Capacitor 8 wrapper (`server.url`), shift-coupled background geolocation, two-step permission onboarding, `idb` offline queue, and native file/PDF handling
 - [x] **Phase 6: Lead & Customer Manager (CRM)** - Configurable lead pipeline stages, follow-up notes & GPS visit check-ins, one-click Lead-to-Customer conversion, customer directory, and Won deal attribution
-- [ ] **Phase 7: Fleet, Mileage & Fuel Calculator** - Vehicle registry, employee assignments, monotonic odometer logs with gap flagging, fuel fill-ups, and `km/L` / `cost/km` calculations
+- [x] **Phase 7: Fleet, Mileage & Fuel Calculator** - Vehicle registry, employee assignments, monotonic odometer logs with gap flagging, fuel fill-ups, and `km/L` / `cost/km` calculations
 - [ ] **Phase 8: Loans & Percentage Shares Ledgers** - Employee loans/advances, EMI schedules & manual repayment audit trail, configurable share rules, and immutable `share_ledger` accrual from Won deals
 - [ ] **Phase 9: Payroll Engine & Payslips** - Integer minor-unit payroll calculation, clamped EMI auto-deduction, approved share payouts, immutable `payslips` snapshots, and itemized PDF downloads
 - [ ] **Phase 10: Cross-Module Reports & Exports** - Server-filtered Attendance, Payroll, Loans, Shares, and Fleet reports exported to CSV, Excel (`.xlsx`), and formatted PDFs with mobile share support

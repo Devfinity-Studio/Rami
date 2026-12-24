@@ -16,6 +16,7 @@ import {
   MapPin,
   Menu,
   ShieldCheck,
+  Truck,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -114,6 +115,12 @@ const NAV_ITEMS: NavItem[] = [
     href: "/crm/customers",
     icon: Building2,
     requiredModule: "crm",
+  },
+  {
+    label: "Fleet",
+    href: "/fleet",
+    icon: Truck,
+    requiredModule: "fleet",
   },
   {
     label: "Documents",

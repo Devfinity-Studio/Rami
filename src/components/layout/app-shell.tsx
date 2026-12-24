@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Briefcase,
+  Building2,
   CalendarCheck,
   Clock,
   FileText,
@@ -100,6 +102,18 @@ const NAV_ITEMS: NavItem[] = [
     icon: MapPin,
     requiredModule: "location",
     requiredScope: "all",
+  },
+  {
+    label: "Leads",
+    href: "/crm/leads",
+    icon: Briefcase,
+    requiredModule: "crm",
+  },
+  {
+    label: "Customers",
+    href: "/crm/customers",
+    icon: Building2,
+    requiredModule: "crm",
   },
   {
     label: "Documents",

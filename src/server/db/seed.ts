@@ -5,6 +5,7 @@ import { env } from "@/env";
 import { db } from "@/server/db";
 import {
   RBAC_MODULES,
+  crmPipelineStages,
   rolePermissions,
   roles,
   shifts,
@@ -129,6 +130,24 @@ async function seed() {
     .onConflictDoNothing({ target: shifts.name });
 
   console.log("Seeded default shift: Standard Day Shift (09:00-18:00).");
+
+  const defaultStages = [
+    { code: "NEW", name: "New", sortOrder: 1, isWonStage: false, isLostStage: false },
+    { code: "CONTACTED", name: "Contacted", sortOrder: 2, isWonStage: false, isLostStage: false },
+    { code: "QUALIFIED", name: "Qualified", sortOrder: 3, isWonStage: false, isLostStage: false },
+    { code: "PROPOSAL", name: "Proposal", sortOrder: 4, isWonStage: false, isLostStage: false },
+    { code: "WON", name: "Won", sortOrder: 5, isWonStage: true, isLostStage: false },
+    { code: "LOST", name: "Lost", sortOrder: 6, isWonStage: false, isLostStage: true },
+  ];
+
+  for (const stage of defaultStages) {
+    await db
+      .insert(crmPipelineStages)
+      .values(stage)
+      .onConflictDoNothing({ target: crmPipelineStages.code });
+  }
+
+  console.log("Seeded default CRM pipeline stages (NEW..LOST).");
   console.log("Seed complete.");
   process.exit(0);
 }

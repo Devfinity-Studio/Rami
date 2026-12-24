@@ -43,6 +43,7 @@ Admins and employees have a single, reliable source of truth for daily attendanc
 - **Mobile Compatibility**: Web UI must be responsive and Capacitor-compatible (no desktop-only assumptions; background geolocation and file uploads must work cleanly inside Capacitor WebView).
 - **Engineering Reliability**: Every phase must define and pass executable verification gates (typecheck, lint, unit/integration tests, build) per Gravitas standards.
 - **Data Integrity**: Financial calculations (salary, loan EMI deductions, percentage shares, fuel cost/km) and odometer/attendance logs must be auditable and deterministic.
+- **UI Component Policy**: Use **shadcn/ui** and **Aceternity UI** components everywhere across the application; only create custom components when a needed component is unavailable in both libraries.
 
 ## Key Decisions
 
@@ -52,6 +53,7 @@ Admins and employees have a single, reliable source of truth for daily attendanc
 | `virat-crm`-style live location pipeline | Proven pattern: Capacitor background geolocation + Redis live telemetry/staging + batch sync to Postgres + Leaflet live map | — Pending |
 | Granular dynamic RBAC | Admin needs to create/add custom roles with per-module permissions rather than fixed hardcoded roles | — Pending |
 | Gravitas reliability governance | Enforces scoped planning, contract criteria, and executable verification across all phases | — Pending |
+| shadcn/ui + Aceternity UI everywhere | Standardizes UI primitives & rich interactive components; custom components only as last-resort fallback | — Pending |
 
 ## Evolution
 

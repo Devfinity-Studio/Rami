@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  CalendarCheck,
+  Clock,
   FileText,
   FolderLock,
   LayoutDashboard,
@@ -68,6 +70,7 @@ interface NavItem {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   requiredModule?: RbacModule;
+  requiredScope?: "all";
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -75,6 +78,19 @@ const NAV_ITEMS: NavItem[] = [
     label: "Overview",
     href: "/",
     icon: LayoutDashboard,
+  },
+  {
+    label: "Attendance",
+    href: "/attendance",
+    icon: Clock,
+    requiredModule: "attendance",
+  },
+  {
+    label: "Team Attendance",
+    href: "/admin/attendance",
+    icon: CalendarCheck,
+    requiredModule: "attendance",
+    requiredScope: "all",
   },
   {
     label: "Documents",
@@ -168,7 +184,12 @@ export function AppShell({ title = "Rami Operations", children }: AppShellProps)
     if (!session) return [];
     return NAV_ITEMS.filter((item) => {
       if (!item.requiredModule) return true;
-      return session.permissions[item.requiredModule]?.canView === true;
+      const perm = session.permissions[item.requiredModule];
+      if (perm?.canView !== true) return false;
+      if (item.requiredScope && perm.scope !== item.requiredScope) {
+        return false;
+      }
+      return true;
     });
   }, [session]);
 

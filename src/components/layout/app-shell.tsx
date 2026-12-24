@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   BarChart3,
   Briefcase,
   Building2,
   CalendarCheck,
   Camera,
+  ChevronDown,
   Clock,
   CreditCard,
   FileText,
@@ -19,6 +20,8 @@ import {
   LogOut,
   MapPin,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Percent,
   ReceiptText,
   Settings,
@@ -55,6 +58,11 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { OfflineSyncBanner } from "@/components/mobile/offline-sync-banner";
 import type { RbacModule } from "@/server/db/schema";
@@ -241,10 +249,43 @@ export function AppShell({ title = "Rami Operations", children }: AppShellProps)
   const [loading, setLoading] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<
+    Record<string, boolean>
+  >({});
   const [demoRoles, setDemoRoles] = useState<
     Array<{ id: string; name: string }>
   >([]);
   const [switchingRole, setSwitchingRole] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("rami_sidebar_collapsed") === "true") {
+        setSidebarCollapsed(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  function toggleSidebarCollapsed() {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("rami_sidebar_collapsed", String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }
+
+  function toggleGroup(groupName: string) {
+    setCollapsedGroups((prev) => ({
+      ...prev,
+      [groupName]: !prev[groupName],
+    }));
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -372,81 +413,182 @@ function getInitials(name: string): string {
         Skip to main content
       </a>
 
-      {/* Desktop Left Sidebar */}
-      <aside className="hidden w-[264px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:flex">
-        <div className="flex h-16 shrink-0 items-center gap-3 px-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-sm font-bold text-white shadow-sm">
-            R
+      {/* Desktop Left Sidebar (locked to viewport, collapsible to icon rail) */}
+      <aside
+        className={cn(
+          "sticky top-0 hidden h-screen shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ease-out md:flex",
+          sidebarCollapsed ? "w-[76px]" : "w-[264px]",
+        )}
+      >
+        <div
+          className={cn(
+            "flex h-16 shrink-0 items-center",
+            sidebarCollapsed ? "justify-center px-2" : "justify-between px-4",
+          )}
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-sm font-bold text-white shadow-sm">
+              R
+            </div>
+            {!sidebarCollapsed && (
+              <div className="min-w-0">
+                <span className="block truncate text-base font-bold tracking-tight text-sidebar-foreground">
+                  Rami Ops
+                </span>
+                <span className="block truncate text-[11px] font-medium text-muted-foreground">
+                  Operations Suite
+                </span>
+              </div>
+            )}
           </div>
-          <div className="min-w-0">
-            <span className="block truncate text-base font-bold tracking-tight text-sidebar-foreground">
-              Rami Ops
-            </span>
-            <span className="block truncate text-[11px] font-medium text-muted-foreground">
-              Operations Suite
-            </span>
-          </div>
+          {!sidebarCollapsed && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={toggleSidebarCollapsed}
+              aria-label="Collapse sidebar to icons"
+              className="h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground"
+            >
+              <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          )}
         </div>
+        {sidebarCollapsed && (
+          <div className="flex justify-center pb-2">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={toggleSidebarCollapsed}
+                  aria-label="Expand sidebar"
+                  className="h-9 w-9 text-muted-foreground hover:text-foreground"
+                >
+                  <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="right">Expand sidebar</TooltipContent>
+            </Tooltip>
+          </div>
+        )}
         <Separator />
 
-        <ScrollArea className="flex-1">
+        <ScrollArea className="min-h-0 flex-1">
           <nav
             aria-label="Primary navigation"
-            className="flex flex-col gap-4 p-3"
+            className="flex flex-col gap-3 p-3"
           >
-            {NAV_GROUPS.map((groupName) => {
+            {NAV_GROUPS.map((groupName, groupIndex) => {
               const groupItems = visibleNavItems.filter(
                 (item) => item.group === groupName,
               );
               if (groupItems.length === 0) return null;
+              const isGroupCollapsed = Boolean(collapsedGroups[groupName]);
+              const showItems = sidebarCollapsed || !isGroupCollapsed;
+
               return (
                 <div key={groupName} className="space-y-1">
-                  <p className="flex items-center gap-2 px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                    <span
-                      className={cn(
-                        "h-1.5 w-1.5 rounded-full",
-                        GROUP_DOT_COLORS[groupName],
-                      )}
-                      aria-hidden="true"
-                    />
-                    {groupName}
-                  </p>
-                  {groupItems.map((item) => {
-                    const Icon = item.icon;
-                    const active = pathname === item.href;
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        aria-current={active ? "page" : undefined}
-                        className={cn(
-                          "relative flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
-                          active
-                            ? "text-primary-foreground"
-                            : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                        )}
-                      >
-                        {active && (
-                          <motion.span
-                            layoutId="sidebar-active-pill"
-                            transition={{
-                              type: "spring",
-                              stiffness: 380,
-                              damping: 32,
-                            }}
-                            className="absolute inset-0 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 shadow-sm"
-                          />
-                        )}
-                        <Icon
-                          className="relative z-10 h-4 w-4 shrink-0"
+                  {sidebarCollapsed ? (
+                    groupIndex > 0 ? (
+                      <div className="mx-auto my-1.5 h-px w-6 bg-border" />
+                    ) : null
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(groupName)}
+                      aria-expanded={!isGroupCollapsed}
+                      className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase transition-colors hover:bg-sidebar-accent/60 hover:text-foreground"
+                    >
+                      <span className="flex items-center gap-2">
+                        <span
+                          className={cn(
+                            "h-1.5 w-1.5 rounded-full",
+                            GROUP_DOT_COLORS[groupName],
+                          )}
                           aria-hidden="true"
                         />
-                        <span className="relative z-10 truncate">
-                          {item.label}
-                        </span>
-                      </Link>
-                    );
-                  })}
+                        {groupName}
+                      </span>
+                      <ChevronDown
+                        className={cn(
+                          "h-3.5 w-3.5 transition-transform duration-200",
+                          isGroupCollapsed && "-rotate-90",
+                        )}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  )}
+
+                  <AnimatePresence initial={false}>
+                    {showItems && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.16, ease: "easeOut" }}
+                        className="space-y-1 overflow-hidden"
+                      >
+                        {groupItems.map((item) => {
+                          const Icon = item.icon;
+                          const active = pathname === item.href;
+                          const linkNode = (
+                            <Link
+                              key={item.href}
+                              href={item.href}
+                              aria-current={active ? "page" : undefined}
+                              aria-label={item.label}
+                              className={cn(
+                                "relative flex min-h-[44px] items-center rounded-xl text-sm font-medium transition-colors",
+                                sidebarCollapsed
+                                  ? "justify-center px-0"
+                                  : "gap-3 px-3",
+                                active
+                                  ? "text-primary-foreground"
+                                  : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                              )}
+                            >
+                              {active && (
+                                <motion.span
+                                  layoutId="sidebar-active-pill"
+                                  transition={{
+                                    type: "spring",
+                                    stiffness: 380,
+                                    damping: 32,
+                                  }}
+                                  className="absolute inset-0 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 shadow-sm"
+                                />
+                              )}
+                              <Icon
+                                className="relative z-10 h-4 w-4 shrink-0"
+                                aria-hidden="true"
+                              />
+                              {!sidebarCollapsed && (
+                                <span className="relative z-10 truncate">
+                                  {item.label}
+                                </span>
+                              )}
+                            </Link>
+                          );
+
+                          if (sidebarCollapsed) {
+                            return (
+                              <Tooltip key={item.href}>
+                                <TooltipTrigger asChild>
+                                  {linkNode}
+                                </TooltipTrigger>
+                                <TooltipContent side="right">
+                                  {item.label}
+                                </TooltipContent>
+                              </Tooltip>
+                            );
+                          }
+                          return linkNode;
+                        })}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               );
             })}
@@ -454,38 +596,75 @@ function getInitials(name: string): string {
         </ScrollArea>
 
         <Separator />
-        <div className="p-3">
-          <div className="mb-2 flex items-center gap-3 rounded-xl border border-border/70 bg-gradient-to-br from-slate-50 to-indigo-50/60 p-3 shadow-2xs">
-            <Avatar className="h-9 w-9 shrink-0 border border-indigo-200">
-              <AvatarFallback className="bg-gradient-to-br from-blue-600 to-violet-600 text-xs font-bold text-white">
-                {getInitials(session.user.fullName)}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-foreground">
-                {session.user.fullName}
-              </p>
-              <p className="truncate text-xs text-muted-foreground">
-                {session.user.email}
-              </p>
-              <Badge
-                variant="secondary"
-                className="mt-1.5 bg-indigo-100 text-indigo-800 hover:bg-indigo-100"
-              >
-                {session.user.roleName}
-              </Badge>
+        <div className="shrink-0 p-3">
+          {sidebarCollapsed ? (
+            <div className="flex flex-col items-center gap-2">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Avatar className="h-9 w-9 cursor-default border border-indigo-200">
+                    <AvatarFallback className="bg-gradient-to-br from-blue-600 to-violet-600 text-xs font-bold text-white">
+                      {getInitials(session.user.fullName)}
+                    </AvatarFallback>
+                  </Avatar>
+                </TooltipTrigger>
+                <TooltipContent side="right">
+                  {session.user.fullName} ({session.user.roleName})
+                </TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    disabled={signingOut}
+                    onClick={handleSignOut}
+                    aria-label="Sign Out"
+                    className="min-h-[44px] w-11"
+                  >
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="right">
+                  {signingOut ? "Signing Out..." : "Sign Out"}
+                </TooltipContent>
+              </Tooltip>
             </div>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={signingOut}
-            onClick={handleSignOut}
-            className="min-h-[44px] w-full justify-start gap-2 text-sm"
-          >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            <span>{signingOut ? "Signing Out..." : "Sign Out"}</span>
-          </Button>
+          ) : (
+            <>
+              <div className="mb-2 flex items-center gap-3 rounded-xl border border-border/70 bg-gradient-to-br from-slate-50 to-indigo-50/60 p-3 shadow-2xs">
+                <Avatar className="h-9 w-9 shrink-0 border border-indigo-200">
+                  <AvatarFallback className="bg-gradient-to-br from-blue-600 to-violet-600 text-xs font-bold text-white">
+                    {getInitials(session.user.fullName)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {session.user.fullName}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {session.user.email}
+                  </p>
+                  <Badge
+                    variant="secondary"
+                    className="mt-1.5 bg-indigo-100 text-indigo-800 hover:bg-indigo-100"
+                  >
+                    {session.user.roleName}
+                  </Badge>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={signingOut}
+                onClick={handleSignOut}
+                className="min-h-[44px] w-full justify-start gap-2 text-sm"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>{signingOut ? "Signing Out..." : "Sign Out"}</span>
+              </Button>
+            </>
+          )}
         </div>
       </aside>
 
@@ -613,35 +792,60 @@ function getInitials(name: string): string {
                       (item) => item.group === groupName,
                     );
                     if (groupItems.length === 0) return null;
+                    const isGroupCollapsed = Boolean(
+                      collapsedGroups[groupName],
+                    );
                     return (
                       <div key={groupName} className="space-y-1">
-                        <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                          {groupName}
-                        </p>
-                        {groupItems.map((item) => {
-                          const Icon = item.icon;
-                          const active = pathname === item.href;
-                          return (
-                            <Link
-                              key={item.href}
-                              href={item.href}
-                              aria-current={active ? "page" : undefined}
-                              onClick={() => setMobileMenuOpen(false)}
+                        <button
+                          type="button"
+                          onClick={() => toggleGroup(groupName)}
+                          aria-expanded={!isGroupCollapsed}
+                          className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase transition-colors hover:bg-secondary hover:text-foreground"
+                        >
+                          <span className="flex items-center gap-2">
+                            <span
                               className={cn(
-                                "flex min-h-[48px] items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors",
-                                active
-                                  ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm"
-                                  : "text-foreground hover:bg-secondary",
+                                "h-1.5 w-1.5 rounded-full",
+                                GROUP_DOT_COLORS[groupName],
                               )}
-                            >
-                              <Icon
-                                className="h-4 w-4 shrink-0"
-                                aria-hidden="true"
-                              />
-                              <span>{item.label}</span>
-                            </Link>
-                          );
-                        })}
+                              aria-hidden="true"
+                            />
+                            {groupName}
+                          </span>
+                          <ChevronDown
+                            className={cn(
+                              "h-3.5 w-3.5 transition-transform duration-200",
+                              isGroupCollapsed && "-rotate-90",
+                            )}
+                            aria-hidden="true"
+                          />
+                        </button>
+                        {!isGroupCollapsed &&
+                          groupItems.map((item) => {
+                            const Icon = item.icon;
+                            const active = pathname === item.href;
+                            return (
+                              <Link
+                                key={item.href}
+                                href={item.href}
+                                aria-current={active ? "page" : undefined}
+                                onClick={() => setMobileMenuOpen(false)}
+                                className={cn(
+                                  "flex min-h-[48px] items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors",
+                                  active
+                                    ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm"
+                                    : "text-foreground hover:bg-secondary",
+                                )}
+                              >
+                                <Icon
+                                  className="h-4 w-4 shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <span>{item.label}</span>
+                              </Link>
+                            );
+                          })}
                       </div>
                     );
                   })}

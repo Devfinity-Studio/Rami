@@ -111,23 +111,26 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| AUTH-01..06 | TBD | Pending |
-| ATTN-01..04 | TBD | Pending |
-| LOC-01..06 | TBD | Pending |
-| PAY-01..04 | TBD | Pending |
-| LOAN-01..04 | TBD | Pending |
-| SHAR-01..03 | TBD | Pending |
-| FLET-01..05 | TBD | Pending |
-| DOCS-01..04 | TBD | Pending |
-| CRM-01..05 | TBD | Pending |
-| REPT-01..04 | TBD | Pending |
-| MOBL-01..02 | TBD | Pending |
-| QUAL-01..02 | TBD | Pending |
+| AUTH-01..06 | Phase 1 | Pending |
+| QUAL-01..02 | Phase 1 | Pending |
+| DOCS-01..04 | Phase 2 | Pending |
+| ATTN-01..04 | Phase 3 | Pending |
+| LOC-02..06 | Phase 4 | Pending |
+| LOC-01 | Phase 5 | Pending |
+| MOBL-01..02 | Phase 5 | Pending |
+| CRM-01..05 | Phase 6 | Pending |
+| FLET-01..05 | Phase 7 | Pending |
+| LOAN-01, LOAN-03, LOAN-04 | Phase 8 | Pending |
+| SHAR-01..02 | Phase 8 | Pending |
+| PAY-01..04 | Phase 9 | Pending |
+| LOAN-02 | Phase 9 | Pending |
+| SHAR-03 | Phase 9 | Pending |
+| REPT-01..04 | Phase 10 | Pending |
 
 **Coverage:**
-- v1 requirements: 43 total
-- Mapped to phases: 0
-- Unmapped: 43 (pending roadmap creation)
+- v1 requirements: 49 total
+- Mapped to phases: 49
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-12-24*

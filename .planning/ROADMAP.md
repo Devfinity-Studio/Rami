@@ -94,3 +94,14 @@ Plans:
 Plans:
 
 - [ ] TBD (run /gsd-plan-phase 17 to break down)
+
+### Phase 18: Accounting Upgrade — Payable & Receivable Bills, Materials Bought/Sold & Livekeeping Sync
+
+**Goal:** Upgrade the accounting system with Accounts Payable (vendor/supplier bills) alongside Accounts Receivable (customer bills), a Materials Bought & Materials Sold ledger (quantities, unit prices, GST/tax, net totals), and bidirectional/webhook-ready Livekeeping sync for both customer bills and payable bills — enforced by Gravitas verification gates.
+**Requirements**: [ACCT-01, ACCT-02, ACCT-03, ACCT-04]
+**Depends on:** Phase 17
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (run `/gsd-plan-phase 18` or `/gsd-autonomous --only 18` to plan & execute)

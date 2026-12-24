@@ -121,3 +121,14 @@ Plans:
 - [x] 19-02-PLAN.md — AppShell, Navigation, Microanimations, Overview Dashboard & Login
 - [x] 19-03-PLAN.md — Core Workforce, Attendance, Live Map & Employee Management Pages
 - [x] 19-04-PLAN.md — CRM, Fleet, Finance, Accounting, Reports, Admin & Gravitas Verification
+
+### Phase 20: Comprehensive Demo Seed Data & Permanent Nandesari (Vadodara) Live Map Pins
+
+**Goal:** Seed rich, realistic, idempotent demo data across every module in Rami (Admin → Supervisor → Team linkages, employees with full profiles & PDFs, attendance, geofences, two permanent pins near Nandesari, Vadodara, Gujarat on Live Field View, CRM leads/customers, fleet/fuel logs, loans, percentage shares, payroll runs, and full-paid/half-paid/open/overdue receivable & payable bills + materials bought/sold) — verified by Gravitas gates.
+**Requirements**: [DEMO-01, DEMO-02, DEMO-03]
+**Depends on:** Phase 19
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (run `/gsd-plan-phase 20` or `/gsd-autonomous --only 20` to plan & execute)

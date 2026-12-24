@@ -15,6 +15,7 @@ import {
   users,
 } from "@/server/db/schema";
 import { recordAuditEvent } from "@/server/services/audit";
+import { accrueShareForWonDeal } from "@/server/api/routers/shares";
 
 export interface CrmScopedRecord {
   assignedToId?: string | null;
@@ -690,6 +691,14 @@ export const crmRouter = createTRPCRouter({
           dealValueMinor,
           wonAt: now.toISOString(),
         },
+      });
+
+      await accrueShareForWonDeal({
+        dealId: deal.id,
+        dealTitle: deal.title,
+        dealValueMinor,
+        attributedEmployeeId,
+        actorId: ctx.user.id,
       });
 
       return updated;

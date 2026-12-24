@@ -34,7 +34,13 @@ export type AuditAction =
   | "FLEET_VEHICLE_ASSIGNED"
   | "FLEET_VEHICLE_RETURNED"
   | "FLEET_ODOMETER_LOGGED"
-  | "FLEET_FUEL_LOGGED";
+  | "FLEET_FUEL_LOGGED"
+  | "LOAN_ISSUED"
+  | "LOAN_SCHEDULE_ADJUSTED"
+  | "LOAN_MANUAL_REPAYMENT"
+  | "SHARE_RULE_UPSERTED"
+  | "SHARE_ACCRUED"
+  | "SHARE_APPROVED";
 
 export interface RecordAuditEventInput {
   actorId?: string | null;

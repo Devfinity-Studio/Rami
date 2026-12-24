@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-12-24)
 
 **Milestone:** v1.1 — Production Hardening, Mobile Builds & E2E Verification
-**Current focus:** Phase 15 Complete
+**Current focus:** Phase 16 Complete
 
 ## Current Position
 
-Phase: 15 of 15
+Phase: 16 of 16
 Plan: Complete
 Status: Complete
-Last activity: 2026-12-24 — Completed Phase 15 (Role Switcher, Role-Specific Views, Selfie + GPS + Geofenced Attendance & Per-Employee Admin Attendance)
+Last activity: 2026-12-24 — Completed Phase 16 (Configurable Payroll Loan Auto-Deduction Rules & Admin Settings Tab)
 
 Progress: [██████████] 100%
 

@@ -1,5 +1,6 @@
 import {
   bigint,
+  boolean,
   index,
   integer,
   jsonb,
@@ -11,6 +12,17 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 import { users } from "./auth";
+
+export const LOAN_DEDUCTION_MODES = [
+  "SCHEDULED_EMI",
+  "FIXED_AMOUNT",
+  "PERCENT_OF_NET",
+] as const;
+export type LoanDeductionMode = (typeof LOAN_DEDUCTION_MODES)[number];
+export const loanDeductionModeEnum = pgEnum(
+  "loan_deduction_mode",
+  LOAN_DEDUCTION_MODES,
+);
 
 export const PAY_TYPES = ["MONTHLY", "DAILY"] as const;
 export type PayType = (typeof PAY_TYPES)[number];
@@ -137,3 +149,50 @@ export const payslips = pgTable(
     index("payslips_period_idx").on(table.period),
   ],
 );
+
+export const systemSettings = pgTable("system_settings", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  companyName: varchar("company_name", { length: 120 })
+    .notNull()
+    .default("Rami Operations"),
+  currencyCode: varchar("currency_code", { length: 8 })
+    .notNull()
+    .default("USD"),
+  currencySymbol: varchar("currency_symbol", { length: 8 })
+    .notNull()
+    .default("$"),
+  defaultPayType: payTypeEnum("default_pay_type").notNull().default("MONTHLY"),
+  defaultStandardDeductionMinor: bigint("default_standard_deduction_minor", {
+    mode: "number",
+  })
+    .notNull()
+    .default(0),
+  autoDeductLoansInPayroll: boolean("auto_deduct_loans_in_payroll")
+    .notNull()
+    .default(true),
+  loanDeductionMode: loanDeductionModeEnum("loan_deduction_mode")
+    .notNull()
+    .default("SCHEDULED_EMI"),
+  defaultLoanDeductionFixedMinor: bigint(
+    "default_loan_deduction_fixed_minor",
+    { mode: "number" },
+  )
+    .notNull()
+    .default(0),
+  defaultLoanDeductionPercentBps: integer("default_loan_deduction_percent_bps")
+    .notNull()
+    .default(1000),
+  maxLoanDeductionPercentBps: integer("max_loan_deduction_percent_bps")
+    .notNull()
+    .default(5000),
+  defaultGraceMinutes: integer("default_grace_minutes").notNull().default(15),
+  defaultGeofenceRadiusMeters: integer("default_geofence_radius_meters")
+    .notNull()
+    .default(250),
+  updatedById: uuid("updated_by_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

@@ -1,5 +1,13 @@
 import { calculateEmiDeductionMinor } from "./finance-calc";
 
+export interface PayrollLoanPolicy {
+  autoDeductLoans: boolean;
+  mode: "SCHEDULED_EMI" | "FIXED_AMOUNT" | "PERCENT_OF_NET";
+  fixedAmountMinor: number;
+  percentBps: number;
+  maxDeductionPercentBps: number;
+}
+
 export interface PayrollEmployeeCalcInput {
   employeeId: string;
   employeeName: string;
@@ -16,6 +24,7 @@ export interface PayrollEmployeeCalcInput {
     scheduledEmiMinor: number;
     remainingBalanceMinor: number;
   }>;
+  loanPolicy?: PayrollLoanPolicy;
 }
 
 export interface PayrollEmployeeCalcResult {
@@ -64,21 +73,54 @@ export function computeEmployeePayroll(
     grossPayMinor,
   );
 
-  let availableForLoans = Math.max(0, grossPayMinor - standardDeductionMinor);
+  const availableAfterStd = Math.max(0, grossPayMinor - standardDeductionMinor);
+  const policy: PayrollLoanPolicy = input.loanPolicy ?? {
+    autoDeductLoans: true,
+    mode: "SCHEDULED_EMI",
+    fixedAmountMinor: 0,
+    percentBps: 0,
+    maxDeductionPercentBps: 10_000,
+  };
+
   let loanDeductionMinor = 0;
   const loanDeductions: Array<{ loanId: string; deductedMinor: number }> = [];
 
-  for (const loan of input.activeLoans) {
-    if (availableForLoans <= 0) break;
-    const deducted = calculateEmiDeductionMinor({
-      scheduledEmiMinor: loan.scheduledEmiMinor,
-      remainingBalanceMinor: loan.remainingBalanceMinor,
-      maxNetPayMinor: availableForLoans,
-    });
-    if (deducted > 0) {
-      loanDeductions.push({ loanId: loan.id, deductedMinor: deducted });
-      loanDeductionMinor += deducted;
-      availableForLoans -= deducted;
+  if (policy.autoDeductLoans && availableAfterStd > 0 && input.activeLoans.length > 0) {
+    const cappedPool = Math.min(
+      availableAfterStd,
+      Math.round(
+        (availableAfterStd * Math.max(0, Math.min(10_000, policy.maxDeductionPercentBps))) /
+          10_000,
+      ),
+    );
+
+    let remainingPool = cappedPool;
+    if (policy.mode === "FIXED_AMOUNT") {
+      remainingPool = Math.min(cappedPool, Math.max(0, policy.fixedAmountMinor));
+    } else if (policy.mode === "PERCENT_OF_NET") {
+      remainingPool = Math.min(
+        cappedPool,
+        Math.round(
+          (availableAfterStd * Math.max(0, Math.min(10_000, policy.percentBps))) /
+            10_000,
+        ),
+      );
+    }
+
+    for (const loan of input.activeLoans) {
+      if (remainingPool <= 0) break;
+      const targetForLoan =
+        policy.mode === "SCHEDULED_EMI" ? loan.scheduledEmiMinor : remainingPool;
+      const deducted = calculateEmiDeductionMinor({
+        scheduledEmiMinor: targetForLoan,
+        remainingBalanceMinor: loan.remainingBalanceMinor,
+        maxNetPayMinor: remainingPool,
+      });
+      if (deducted > 0) {
+        loanDeductions.push({ loanId: loan.id, deductedMinor: deducted });
+        loanDeductionMinor += deducted;
+        remainingPool -= deducted;
+      }
     }
   }
 

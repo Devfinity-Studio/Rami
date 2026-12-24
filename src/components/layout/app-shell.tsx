@@ -19,6 +19,7 @@ import {
   Menu,
   Percent,
   ReceiptText,
+  Settings,
   ShieldCheck,
   Truck,
   Users,
@@ -204,6 +205,14 @@ const NAV_ITEMS: NavItem[] = [
     icon: FileText,
     group: "Administration",
     requiredModule: "admin_rbac",
+  },
+  {
+    label: "Settings",
+    href: "/admin/settings",
+    icon: Settings,
+    group: "Administration",
+    requiredModule: "admin_rbac",
+    requiredScope: "all",
   },
 ];
 

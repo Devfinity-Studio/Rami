@@ -15,6 +15,7 @@ import {
   users,
 } from "@/server/db/schema";
 import { computeEmployeePayroll } from "@/server/lib/payroll-calc";
+import { loadOrDefaultSystemSettings } from "@/server/api/routers/settings";
 import { recordAuditEvent } from "@/server/services/audit";
 
 function getPeriodDateRange(period: string): {
@@ -56,32 +57,42 @@ async function buildPayrollPreviewData(period: string, database: Database = db) 
 
   const employeeIds = structures.map((s) => s.employeeId);
 
-  const [attendanceRows, approvedShares, activeLoans] = await Promise.all([
-    database
-      .select()
-      .from(attendanceRecords)
-      .where(inArray(attendanceRecords.userId, employeeIds)),
-    database
-      .select()
-      .from(shareLedger)
-      .where(
-        and(
-          inArray(shareLedger.employeeId, employeeIds),
-          eq(shareLedger.status, "APPROVED"),
-          isNull(shareLedger.payrollRunId),
+  const [attendanceRows, approvedShares, activeLoans, settings] =
+    await Promise.all([
+      database
+        .select()
+        .from(attendanceRecords)
+        .where(inArray(attendanceRecords.userId, employeeIds)),
+      database
+        .select()
+        .from(shareLedger)
+        .where(
+          and(
+            inArray(shareLedger.employeeId, employeeIds),
+            eq(shareLedger.status, "APPROVED"),
+            isNull(shareLedger.payrollRunId),
+          ),
         ),
-      ),
-    database
-      .select()
-      .from(employeeLoans)
-      .where(
-        and(
-          inArray(employeeLoans.employeeId, employeeIds),
-          eq(employeeLoans.status, "ACTIVE"),
-          lte(employeeLoans.startPeriod, period),
+      database
+        .select()
+        .from(employeeLoans)
+        .where(
+          and(
+            inArray(employeeLoans.employeeId, employeeIds),
+            eq(employeeLoans.status, "ACTIVE"),
+            lte(employeeLoans.startPeriod, period),
+          ),
         ),
-      ),
-  ]);
+      loadOrDefaultSystemSettings(database),
+    ]);
+
+  const loanPolicy = {
+    autoDeductLoans: settings.autoDeductLoansInPayroll,
+    mode: settings.loanDeductionMode,
+    fixedAmountMinor: settings.defaultLoanDeductionFixedMinor,
+    percentBps: settings.defaultLoanDeductionPercentBps,
+    maxDeductionPercentBps: settings.maxLoanDeductionPercentBps,
+  };
 
   return structures.map((st) => {
     const empAttendance = attendanceRows.filter(
@@ -114,6 +125,7 @@ async function buildPayrollPreviewData(period: string, database: Database = db) 
       workingDaysInPeriod,
       approvedShares: empShares,
       activeLoans: empLoans,
+      loanPolicy,
     });
   });
 }

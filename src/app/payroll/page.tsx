@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   Download,
@@ -93,6 +94,9 @@ function PayrollContent({ session }: { session: AppSessionData }) {
   );
   const structuresQuery = trpc.payroll.listSalaryStructures.useQuery(undefined, {
     enabled: canView,
+  });
+  const settingsQuery = trpc.settings.getSystemSettings.useQuery(undefined, {
+    enabled: canView && isAllScope,
   });
   const employeesQuery = trpc.employees.list.useQuery(undefined, {
     enabled: canView && isAllScope && session.permissions.admin_rbac.canView,
@@ -273,6 +277,29 @@ function PayrollContent({ session }: { session: AppSessionData }) {
                 )}
               </CardContent>
             </Card>
+
+            {settingsQuery.data && (
+              <Card className="border-primary/20 bg-primary/5">
+                <CardContent className="flex flex-col gap-2 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="text-sm">
+                    <span className="font-semibold">
+                      Loan Auto-Deduction Policy:{" "}
+                    </span>
+                    {settingsQuery.data.autoDeductLoansInPayroll
+                      ? `${settingsQuery.data.loanDeductionMode} (Cap: ${(settingsQuery.data.maxLoanDeductionPercentBps / 100).toFixed(0)}% of net pay)`
+                      : "Disabled"}
+                  </div>
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="outline"
+                    className="min-h-[40px]"
+                  >
+                    <Link href="/admin/settings">Configure in Settings</Link>
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
 
             <div className="rounded-lg border bg-card">
               <Table>

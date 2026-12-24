@@ -83,3 +83,14 @@ Plans:
 Plans:
 
 - [ ] TBD (run /gsd-plan-phase 16 to break down)
+
+### Phase 17: Bills Live Sync, Payments Received Log & Overdue Payment Alerts (30-Day Default Limit)
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 16
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (run /gsd-plan-phase 17 to break down)

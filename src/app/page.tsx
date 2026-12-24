@@ -225,6 +225,43 @@ function DocumentExpiryAlertsCard({ enabled }: { enabled: boolean }) {
   );
 }
 
+function OverdueBillsAlertCard({ enabled }: { enabled: boolean }) {
+  const overdueQuery = trpc.bills.getOverdueAlerts.useQuery(undefined, {
+    enabled,
+  });
+
+  if (!enabled || !overdueQuery.data || overdueQuery.data.overdueCount === 0) {
+    return null;
+  }
+
+  return (
+    <Card className="border-destructive/40 bg-destructive/5 shadow-2xs">
+      <CardHeader className="pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2 text-base text-destructive">
+            <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+            Overdue Payment Alerts (&gt;{overdueQuery.data.defaultLimitDays}d)
+          </CardTitle>
+          <Badge variant="destructive">
+            {overdueQuery.data.overdueCount} Overdue
+          </Badge>
+        </div>
+        <CardDescription>
+          {overdueQuery.data.items
+            .slice(0, 2)
+            .map((i) => `${i.billNumber} (${i.customerName}, ${i.daysOverdue}d)`)
+            .join(" · ")}
+        </CardDescription>
+      </CardHeader>
+      <CardFooter>
+        <Button asChild size="sm" variant="outline" className="min-h-[40px]">
+          <Link href="/bills">View Bills & Payments</Link>
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}
+
 export default function HomePage() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -370,6 +407,9 @@ export default function HomePage() {
 
             <div className="grid gap-6 lg:grid-cols-12">
               <div className="space-y-6 lg:col-span-7">
+                <OverdueBillsAlertCard
+                  enabled={session.permissions.crm?.canView === true}
+                />
                 <DocumentExpiryAlertsCard enabled={canViewDocuments} />
 
                 <Card className="border-border bg-card shadow-2xs">

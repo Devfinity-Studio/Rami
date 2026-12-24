@@ -27,6 +27,7 @@ export const DEFAULT_SYSTEM_SETTINGS = {
   maxLoanDeductionPercentBps: 5000,
   defaultGraceMinutes: 15,
   defaultGeofenceRadiusMeters: 250,
+  defaultBillOverdueDays: 30,
 };
 
 export async function loadOrDefaultSystemSettings(database: Database = db) {
@@ -60,6 +61,7 @@ export const settingsRouter = createTRPCRouter({
         maxLoanDeductionPercentBps: z.number().int().min(0).max(10_000),
         defaultGraceMinutes: z.number().int().min(0).max(240),
         defaultGeofenceRadiusMeters: z.number().int().min(20).max(50_000),
+        defaultBillOverdueDays: z.number().int().min(1).max(365).default(30),
       }),
     )
     .mutation(async ({ ctx, input }) => {

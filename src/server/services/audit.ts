@@ -45,7 +45,10 @@ export type AuditAction =
   | "SALARY_STRUCTURE_UPSERTED"
   | "PAYROLL_FINALIZED"
   | "GEOFENCE_UPSERTED"
-  | "SYSTEM_SETTINGS_UPDATED";
+  | "SYSTEM_SETTINGS_UPDATED"
+  | "BILL_SYNCED"
+  | "BILL_CREATED"
+  | "BILL_PAYMENT_RECORDED";
 
 export interface RecordAuditEventInput {
   actorId?: string | null;

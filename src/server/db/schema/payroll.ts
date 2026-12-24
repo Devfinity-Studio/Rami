@@ -189,6 +189,9 @@ export const systemSettings = pgTable("system_settings", {
   defaultGeofenceRadiusMeters: integer("default_geofence_radius_meters")
     .notNull()
     .default(250),
+  defaultBillOverdueDays: integer("default_bill_overdue_days")
+    .notNull()
+    .default(30),
   updatedById: uuid("updated_by_id").references(() => users.id, {
     onDelete: "set null",
   }),

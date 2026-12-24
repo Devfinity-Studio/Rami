@@ -6,3 +6,4 @@ export * from "./schema/crm";
 export * from "./schema/fleet";
 export * from "./schema/finance";
 export * from "./schema/payroll";
+export * from "./schema/bills";

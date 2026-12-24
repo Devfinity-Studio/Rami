@@ -9,6 +9,7 @@ import {
   Building2,
   CalendarCheck,
   Clock,
+  CreditCard,
   FileText,
   FolderLock,
   Landmark,
@@ -177,6 +178,13 @@ const NAV_ITEMS: NavItem[] = [
     icon: BarChart3,
     group: "Finance & Reports",
     requiredModule: "reports",
+  },
+  {
+    label: "Bills & Payments",
+    href: "/bills",
+    icon: CreditCard,
+    group: "Finance & Reports",
+    requiredModule: "crm",
   },
   {
     label: "Documents",

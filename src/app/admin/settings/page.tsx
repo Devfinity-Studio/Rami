@@ -53,6 +53,7 @@ function AdminSettingsContent({ session }: { session: AppSessionData }) {
   const [maxLoanPct, setMaxLoanPct] = useState("50");
   const [defaultGraceMinutes, setDefaultGraceMinutes] = useState("15");
   const [defaultGeofenceRadius, setDefaultGeofenceRadius] = useState("250");
+  const [defaultBillOverdueDays, setDefaultBillOverdueDays] = useState("30");
 
   useEffect(() => {
     const s = settingsQuery.data;
@@ -71,6 +72,7 @@ function AdminSettingsContent({ session }: { session: AppSessionData }) {
     setMaxLoanPct((s.maxLoanDeductionPercentBps / 100).toFixed(2));
     setDefaultGraceMinutes(String(s.defaultGraceMinutes));
     setDefaultGeofenceRadius(String(s.defaultGeofenceRadiusMeters));
+    setDefaultBillOverdueDays(String(s.defaultBillOverdueDays ?? 30));
   }, [settingsQuery.data]);
 
   const updateMutation = trpc.settings.updateSystemSettings.useMutation({
@@ -154,6 +156,10 @@ function AdminSettingsContent({ session }: { session: AppSessionData }) {
             defaultGeofenceRadiusMeters: Math.max(
               20,
               Math.round(Number(defaultGeofenceRadius) || 250),
+            ),
+            defaultBillOverdueDays: Math.max(
+              1,
+              Math.min(365, Math.round(Number(defaultBillOverdueDays) || 30)),
             ),
           });
         }}
@@ -361,6 +367,20 @@ function AdminSettingsContent({ session }: { session: AppSessionData }) {
                 max="50000"
                 value={defaultGeofenceRadius}
                 onChange={(e) => setDefaultGeofenceRadius(e.target.value)}
+                className="min-h-[44px]"
+              />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="set-bill-overdue">
+                Default Bill Overdue Notification Limit (days)
+              </Label>
+              <Input
+                id="set-bill-overdue"
+                type="number"
+                min="1"
+                max="365"
+                value={defaultBillOverdueDays}
+                onChange={(e) => setDefaultBillOverdueDays(e.target.value)}
                 className="min-h-[44px]"
               />
             </div>

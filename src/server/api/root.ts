@@ -1,5 +1,6 @@
 import { attendanceRouter } from "@/server/api/routers/attendance";
 import { auditRouter } from "@/server/api/routers/audit";
+import { billsRouter } from "@/server/api/routers/bills";
 import { crmRouter } from "@/server/api/routers/crm";
 import { documentsRouter } from "@/server/api/routers/documents";
 import { employeesRouter } from "@/server/api/routers/employees";
@@ -21,6 +22,7 @@ export const appRouter = createTRPCRouter({
   attendance: attendanceRouter,
   location: locationRouter,
   crm: crmRouter,
+  bills: billsRouter,
   fleet: fleetRouter,
   loans: loansRouter,
   shares: sharesRouter,

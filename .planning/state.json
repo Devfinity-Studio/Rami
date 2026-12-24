@@ -1,0 +1,63 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": null,
+  "phases": [
+    {
+      "number": "1",
+      "name": "Foundation, Auth, Dynamic RBAC & Gravitas Verification Harness",
+      "status": "complete"
+    },
+    {
+      "number": "2",
+      "name": "Employee Document Vault",
+      "status": "complete"
+    },
+    {
+      "number": "3",
+      "name": "Daily Attendance & Shift Management",
+      "status": "complete"
+    },
+    {
+      "number": "4",
+      "name": "Live Location Tracking Pipeline (`virat-crm` Pattern)",
+      "status": "complete"
+    },
+    {
+      "number": "5",
+      "name": "Capacitor Mobile Shell, Background GPS & Offline Resilience",
+      "status": "complete"
+    },
+    {
+      "number": "6",
+      "name": "Lead & Customer Manager (CRM)",
+      "status": "pending"
+    },
+    {
+      "number": "7",
+      "name": "Fleet, Mileage & Fuel Calculator",
+      "status": "pending"
+    },
+    {
+      "number": "8",
+      "name": "Loans & Percentage Shares Ledgers",
+      "status": "pending"
+    },
+    {
+      "number": "9",
+      "name": "Payroll Engine & Payslips",
+      "status": "pending"
+    },
+    {
+      "number": "10",
+      "name": "Cross-Module Reports & Exports",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "/gsd-progress",
+    "label": "Show progress",
+    "reason": "Unsure of state — showing progress"
+  },
+  "updated_at": "2026-12-24T17:32:57.132Z"
+}

@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { env } from "@/env";
+import { getRedisClient } from "@/lib/redis";
 import {
   AUTH_COOKIE_NAME,
   AUTH_TOKEN_TTL_SECONDS,
@@ -40,6 +41,26 @@ export async function POST(req: Request) {
   }
 
   const normalizedEmail = parsed.data.email.trim().toLowerCase();
+
+  // Upstash Redis sliding-window rate limiting per IP and email
+  if (env.NODE_ENV !== "test") {
+    const redis = getRedisClient();
+    if (redis) {
+      const ip =
+        req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+      const rateKey = `ratelimit:login:${ip}:${normalizedEmail}`;
+      const attempts = await redis.incr(rateKey);
+      if (attempts === 1) {
+        await redis.expire(rateKey, 900); // 15 min window
+      }
+      if (attempts > 10) {
+        return NextResponse.json(
+          { error: "Too many login attempts. Please try again in 15 minutes." },
+          { status: 429, headers: { "Retry-After": "900" } },
+        );
+      }
+    }
+  }
 
   const rows = await db
     .select({

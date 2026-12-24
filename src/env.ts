@@ -19,8 +19,12 @@ const envSchema = z.object({
   S3_BUCKET: z.string().default(""),
   S3_ACCESS_KEY_ID: z.string().default(""),
   S3_SECRET_ACCESS_KEY: z.string().default(""),
+  STORAGE_SIGNING_SECRET: z.string().default(""),
   DEMO_OPEN_ACCESS: z.enum(["true", "false"]).default("false"),
 });
+
+const DEV_JWT_FALLBACK = "dev-only-jwt-secret-change-in-production-32chars";
+const DEV_DB_FALLBACK = "postgresql://postgres:postgres@localhost:5432/rami_dev";
 
 function loadEnv() {
   if (typeof window !== "undefined") {
@@ -32,7 +36,25 @@ function loadEnv() {
     console.error("Invalid environment variables:", parsed.error.flatten().fieldErrors);
     throw new Error("Invalid environment variables");
   }
-  return parsed.data;
+
+  const data = parsed.data;
+  const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";
+  if (data.NODE_ENV === "production" && !isBuildPhase) {
+    if (data.AUTH_JWT_SECRET === DEV_JWT_FALLBACK) {
+      throw new Error("AUTH_JWT_SECRET must be set to a secure secret in production.");
+    }
+    if (data.DATABASE_URL === DEV_DB_FALLBACK) {
+      throw new Error("DATABASE_URL must be configured for production.");
+    }
+    if (data.DEMO_OPEN_ACCESS === "true") {
+      throw new Error("DEMO_OPEN_ACCESS cannot be enabled in production.");
+    }
+    if (!data.S3_BUCKET || !data.S3_ACCESS_KEY_ID || !data.S3_SECRET_ACCESS_KEY) {
+      throw new Error("S3 object storage credentials are required in production.");
+    }
+  }
+
+  return data;
 }
 
 export const env = loadEnv();

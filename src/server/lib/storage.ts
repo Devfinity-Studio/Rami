@@ -95,8 +95,15 @@ function getS3Client(): S3Client {
   });
 }
 
-function getLocalSigningSecret(): Uint8Array {
-  return new TextEncoder().encode(env.AUTH_JWT_SECRET);
+async function getLocalSigningSecret(): Promise<Uint8Array> {
+  if (env.STORAGE_SIGNING_SECRET && env.STORAGE_SIGNING_SECRET.length >= 32) {
+    return new TextEncoder().encode(env.STORAGE_SIGNING_SECRET);
+  }
+  const digest = await globalThis.crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`rami:local-storage-signing:${env.AUTH_JWT_SECRET}`),
+  );
+  return new Uint8Array(digest);
 }
 
 export interface LocalStorageTokenPayload {
@@ -111,7 +118,7 @@ export interface LocalStorageTokenPayload {
 export async function verifyLocalStorageToken(
   token: string,
 ): Promise<LocalStorageTokenPayload> {
-  const { payload } = await jwtVerify(token, getLocalSigningSecret(), {
+  const { payload } = await jwtVerify(token, await getLocalSigningSecret(), {
     algorithms: ["HS256"],
   });
 
@@ -162,7 +169,7 @@ export async function createPresignedUploadUrl(params: {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${PRESIGNED_PUT_TTL_SECONDS}s`)
-    .sign(getLocalSigningSecret());
+    .sign(await getLocalSigningSecret());
 
   return `/api/documents/local/${encodeURIComponent(params.storageKey)}?token=${encodeURIComponent(token)}`;
 }
@@ -195,7 +202,7 @@ export async function createPresignedDownloadUrl(params: {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${PRESIGNED_GET_TTL_SECONDS}s`)
-    .sign(getLocalSigningSecret());
+    .sign(await getLocalSigningSecret());
 
   return `/api/documents/local/${encodeURIComponent(params.storageKey)}?token=${encodeURIComponent(token)}`;
 }

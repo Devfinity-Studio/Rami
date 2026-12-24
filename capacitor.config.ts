@@ -5,6 +5,15 @@ const serverUrl =
   process.env.NEXT_PUBLIC_APP_URL ??
   "http://10.0.2.2:3000";
 
+if (
+  process.env.CAPACITOR_RELEASE === "true" &&
+  !serverUrl.startsWith("https://")
+) {
+  throw new Error(
+    "CAPACITOR_SERVER_URL must use https:// when CAPACITOR_RELEASE=true.",
+  );
+}
+
 function getAllowedHostname(url: string): string {
   try {
     return new URL(url).hostname;

@@ -122,44 +122,55 @@ export async function POST(req: Request) {
       source: data.source ?? "web",
     };
 
-    // 3. Update Redis live telemetry & staging list
+    // 3. Update Redis live telemetry & staging list in a single pipeline
     if (redis) {
       const serialized = JSON.stringify(telemetry);
       const stagingKey = locationStagingKey(user.id);
-      await Promise.all([
-        redis.set(userLocationKey(user.id), telemetry, {
+      if (typeof redis.pipeline === "function") {
+        const pipe = redis.pipeline();
+        pipe.set(userLocationKey(user.id), telemetry, {
           ex: LIVE_TELEMETRY_TTL_SECONDS,
-        }),
-        redis.sadd(ACTIVE_FIELD_USERS_KEY, user.id),
-        redis.rpush(stagingKey, serialized),
-      ]);
-      await redis.expire(stagingKey, STAGING_LIST_TTL_SECONDS);
-    }
-
-    // 4. Upsert employee_tracking_status in Postgres
-    await db
-      .insert(employeeTrackingStatus)
-      .values({
-        employeeId: user.id,
-        status: "ONLINE_TRACKING",
-        isRevoked: false,
-        lastPingAt: new Date(recordedAt),
-        lastLat: data.lat,
-        lastLng: data.lng,
-        lastAccuracy: data.accuracy ?? null,
-        updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: employeeTrackingStatus.employeeId,
-        set: {
+        });
+        pipe.sadd(ACTIVE_FIELD_USERS_KEY, user.id);
+        pipe.rpush(stagingKey, serialized);
+        pipe.expire(stagingKey, STAGING_LIST_TTL_SECONDS);
+        await pipe.exec();
+      } else {
+        await Promise.all([
+          redis.set(userLocationKey(user.id), telemetry, {
+            ex: LIVE_TELEMETRY_TTL_SECONDS,
+          }),
+          redis.sadd(ACTIVE_FIELD_USERS_KEY, user.id),
+          redis.rpush(stagingKey, serialized),
+        ]);
+        await redis.expire(stagingKey, STAGING_LIST_TTL_SECONDS);
+      }
+    } else {
+      // Fallback to Postgres only when Redis is unavailable
+      await db
+        .insert(employeeTrackingStatus)
+        .values({
+          employeeId: user.id,
           status: "ONLINE_TRACKING",
+          isRevoked: false,
           lastPingAt: new Date(recordedAt),
           lastLat: data.lat,
           lastLng: data.lng,
           lastAccuracy: data.accuracy ?? null,
           updatedAt: now,
-        },
-      });
+        })
+        .onConflictDoUpdate({
+          target: employeeTrackingStatus.employeeId,
+          set: {
+            status: "ONLINE_TRACKING",
+            lastPingAt: new Date(recordedAt),
+            lastLat: data.lat,
+            lastLng: data.lng,
+            lastAccuracy: data.accuracy ?? null,
+            updatedAt: now,
+          },
+        });
+    }
 
     return NextResponse.json({
       ok: true,

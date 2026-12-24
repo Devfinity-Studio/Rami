@@ -27,6 +27,11 @@ export interface RedisSyncClient {
     stop: number,
   ) => Promise<T[]>;
   del: (...keys: string[]) => Promise<number>;
+  set?: (
+    key: string,
+    value: unknown,
+    opts?: { nx?: boolean; ex?: number },
+  ) => Promise<unknown>;
 }
 
 export interface DrainStagedLocationsResult {
@@ -48,10 +53,20 @@ export async function drainStagedLocationsToDb(params: {
 }): Promise<DrainStagedLocationsResult> {
   const { employeeId, redis, database = db, clientPoints = [] } = params;
   const stagingKey = locationStagingKey(employeeId);
+  const lockKey = `sync:lock:${employeeId}`;
+  let lockAcquired = false;
   let processingKey: string | null = null;
   const stagedPayloads: SyncPointInput[] = [];
 
   if (redis) {
+    if (typeof redis.set === "function") {
+      const lockRes = await redis.set(lockKey, "1", { nx: true, ex: 30 });
+      if (!lockRes) {
+        return { insertedCount: 0, totalProcessed: 0, processingKey: null };
+      }
+      lockAcquired = true;
+    }
+
     const hasStaging = await redis.exists(stagingKey);
     if (hasStaging > 0) {
       processingKey = `sync:processing:${employeeId}:${randomUUID()}`;
@@ -98,6 +113,10 @@ export async function drainStagedLocationsToDb(params: {
         }
       }
     }
+  }
+
+  if (redis && lockAcquired) {
+    await redis.del(lockKey).catch(() => {});
   }
 
   // Merge staged + client offline points, deduplicating by clientPingId

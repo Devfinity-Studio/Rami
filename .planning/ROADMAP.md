@@ -7,9 +7,9 @@
 
 ## Phases (v1.1)
 
-- [ ] **Phase 11: Production Hardening & Auth Restoration** - Fail-fast production env checks, login rate limiting, storage signing separation, Redis-only location staging, atomic batch-sync lock, and SQL pagination
-- [ ] **Phase 12: UI/UX Modularization & Capacitor Release Readiness** - Extract modular feature components, chunked offline GPS queue flushes, and HTTPS Capacitor release config + `cap sync`
-- [ ] **Phase 13: Live Integration & Playwright E2E Suite** - Live Postgres/Redis integration tests, Playwright E2E flows across all modules, and zero-error route/icon polish
+- [x] **Phase 11: Production Hardening & Auth Restoration** - Fail-fast production env checks, login rate limiting, storage signing separation, Redis-only location staging, atomic batch-sync lock, and SQL pagination
+- [x] **Phase 12: UI/UX Modularization & Capacitor Release Readiness** - Extract modular feature components, chunked offline GPS queue flushes, and HTTPS Capacitor release config + `cap sync`
+- [x] **Phase 13: Live Integration & Playwright E2E Suite** - Live Postgres/Redis integration tests, Playwright E2E flows across all modules, and zero-error route/icon polish
 
 ## Phase Details
 

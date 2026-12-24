@@ -121,9 +121,11 @@ export async function stageOrQueueLocationPing(
   return { status: "queued", clientPingId };
 }
 
+const FLUSH_CHUNK_SIZE = 200;
+
 /**
- * Flushes all buffered IndexedDB pings to /api/location/batch-sync
- * and removes them locally only on HTTP 200 OK.
+ * Flushes buffered IndexedDB pings to /api/location/batch-sync in chunks
+ * and removes each acknowledged chunk incrementally on HTTP 200 OK.
  */
 export async function flushOfflineLocationQueue(): Promise<{
   flushedCount: number;
@@ -134,21 +136,31 @@ export async function flushOfflineLocationQueue(): Promise<{
     return { flushedCount: 0, remainingCount: 0 };
   }
 
-  try {
-    const res = await fetch("/api/location/batch-sync", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ points }),
-    });
+  let flushedCount = 0;
 
-    if (!res.ok) {
-      return { flushedCount: 0, remainingCount: points.length };
+  try {
+    for (let i = 0; i < points.length; i += FLUSH_CHUNK_SIZE) {
+      const chunk = points.slice(i, i + FLUSH_CHUNK_SIZE);
+      const res = await fetch("/api/location/batch-sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ points: chunk }),
+      });
+
+      if (!res.ok) {
+        break;
+      }
+
+      await removeQueuedLocationPings(chunk.map((p) => p.clientPingId));
+      flushedCount += chunk.length;
     }
 
-    await removeQueuedLocationPings(points.map((p) => p.clientPingId));
     const remainingCount = await getQueuedLocationCount();
-    return { flushedCount: points.length, remainingCount };
+    return { flushedCount, remainingCount };
   } catch {
-    return { flushedCount: 0, remainingCount: points.length };
+    const remainingCount = await getQueuedLocationCount().catch(
+      () => points.length - flushedCount,
+    );
+    return { flushedCount, remainingCount };
   }
 }

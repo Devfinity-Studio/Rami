@@ -19,6 +19,7 @@ const envSchema = z.object({
   S3_BUCKET: z.string().default(""),
   S3_ACCESS_KEY_ID: z.string().default(""),
   S3_SECRET_ACCESS_KEY: z.string().default(""),
+  DEMO_OPEN_ACCESS: z.enum(["true", "false"]).default("false"),
 });
 
 function loadEnv() {

@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { env } from "@/env";
 import {
   deleteCacheKey,
   getCachedJson,
@@ -103,11 +104,57 @@ async function loadUserContext(
   return userCtx;
 }
 
+async function loadDemoUserContext(): Promise<AuthenticatedUserContext | null> {
+  const demoEmail = env.SEED_ADMIN_EMAIL.trim().toLowerCase();
+  const byEmail = await db
+    .select({
+      id: users.id,
+      employeeCode: users.employeeCode,
+      email: users.email,
+      fullName: users.fullName,
+      roleId: users.roleId,
+      roleName: roles.name,
+      isSystemRole: roles.isSystem,
+      status: users.status,
+      tokenVersion: users.tokenVersion,
+    })
+    .from(users)
+    .innerJoin(roles, eq(users.roleId, roles.id))
+    .where(eq(users.email, demoEmail))
+    .limit(1);
+
+  if (byEmail[0]?.status === "ACTIVE") {
+    return byEmail[0];
+  }
+
+  const anyActive = await db
+    .select({
+      id: users.id,
+      employeeCode: users.employeeCode,
+      email: users.email,
+      fullName: users.fullName,
+      roleId: users.roleId,
+      roleName: roles.name,
+      isSystemRole: roles.isSystem,
+      status: users.status,
+      tokenVersion: users.tokenVersion,
+    })
+    .from(users)
+    .innerJoin(roles, eq(users.roleId, roles.id))
+    .where(eq(users.status, "ACTIVE"))
+    .limit(1);
+
+  return anyActive[0] ?? null;
+}
+
 export async function getAuthContext(
   source: Request | { headers: Headers; cookies?: { get(name: string): { value: string } | undefined } },
 ): Promise<AuthenticatedUserContext | null> {
   const token = extractAuthToken(source);
   if (!token) {
+    if (env.NODE_ENV !== "test" && env.DEMO_OPEN_ACCESS === "true") {
+      return loadDemoUserContext();
+    }
     return null;
   }
 

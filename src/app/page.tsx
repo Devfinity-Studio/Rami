@@ -1,9 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useState } from "react";
 import {
   Activity,
+  AlertTriangle,
   Database,
+  FolderLock,
+  Loader2,
   RefreshCw,
   Server,
   ShieldCheck,
@@ -20,7 +24,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { trpc } from "@/lib/trpc/client";
 import { RBAC_MODULES } from "@/server/db/schema";
+import type { DocumentCategory } from "@/server/db/schema/documents";
+import type { ExpiryBucket } from "@/server/lib/storage";
 
 interface HealthResponse {
   ok: boolean;
@@ -35,6 +42,183 @@ interface HealthResponse {
     error?: string;
   };
   timestamp: string;
+}
+
+const CATEGORY_LABELS: Record<DocumentCategory, string> = {
+  NATIONAL_ID: "National ID",
+  PASSPORT: "Passport",
+  DRIVERS_LICENSE: "Driver's License",
+  EMPLOYMENT_CONTRACT: "Employment Contract",
+  MEDICAL_INSURANCE: "Medical / Insurance",
+  OTHER: "Other",
+};
+
+function AlertExpiryBadge({
+  bucket,
+  days,
+}: {
+  bucket: ExpiryBucket;
+  days: number;
+}) {
+  if (bucket === "expired") {
+    return (
+      <Badge variant="destructive">
+        {days < 0 ? `Expired (${Math.abs(days)}d ago)` : "Expired"}
+      </Badge>
+    );
+  }
+  if (bucket === "7d") {
+    return (
+      <Badge
+        variant="outline"
+        className="border-red-300 bg-red-50 text-red-700"
+      >
+        Expiring in {days}d
+      </Badge>
+    );
+  }
+  if (bucket === "15d") {
+    return (
+      <Badge
+        variant="outline"
+        className="border-amber-300 bg-amber-50 text-amber-800"
+      >
+        Expiring in {days}d
+      </Badge>
+    );
+  }
+  return <Badge variant="secondary">Expiring in {days}d</Badge>;
+}
+
+function DocumentExpiryAlertsCard({ enabled }: { enabled: boolean }) {
+  const alertsQuery = trpc.documents.getExpiryAlerts.useQuery(
+    { limit: 5 },
+    { enabled },
+  );
+
+  if (!enabled) {
+    return null;
+  }
+
+  const counts = alertsQuery.data?.counts;
+  const items = alertsQuery.data?.items ?? [];
+
+  return (
+    <Card className="border-border bg-card shadow-sm">
+      <CardHeader className="space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <AlertTriangle
+              className="h-5 w-5 text-amber-600"
+              aria-hidden="true"
+            />
+            <CardTitle className="text-xl font-semibold">
+              Document Expiry Alerts
+            </CardTitle>
+          </div>
+          {counts ? (
+            <Badge
+              variant={counts.totalAlerts > 0 ? "destructive" : "secondary"}
+            >
+              {counts.totalAlerts} Alert{counts.totalAlerts === 1 ? "" : "s"}
+            </Badge>
+          ) : null}
+        </div>
+        <CardDescription>
+          Monitors expired documents and records expiring within 7, 15, or 30
+          days.
+        </CardDescription>
+      </CardHeader>
+
+      <CardContent className="space-y-4">
+        {alertsQuery.isLoading ? (
+          <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            <span>Checking document expiry alerts...</span>
+          </div>
+        ) : alertsQuery.isError ? (
+          <p className="text-sm text-destructive">
+            Failed to load document expiry alerts.
+          </p>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-lg border border-border bg-secondary/40 p-3">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  Expired
+                </p>
+                <p className="mt-1 text-2xl font-semibold text-destructive">
+                  {counts?.expired ?? 0}
+                </p>
+              </div>
+              <div className="rounded-lg border border-border bg-secondary/40 p-3">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  Expiring in 7d
+                </p>
+                <p className="mt-1 text-2xl font-semibold text-red-700">
+                  {counts?.expiring7d ?? 0}
+                </p>
+              </div>
+              <div className="rounded-lg border border-border bg-secondary/40 p-3">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  Expiring in 15d
+                </p>
+                <p className="mt-1 text-2xl font-semibold text-amber-700">
+                  {counts?.expiring15d ?? 0}
+                </p>
+              </div>
+              <div className="rounded-lg border border-border bg-secondary/40 p-3">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  Expiring in 30d
+                </p>
+                <p className="mt-1 text-2xl font-semibold text-foreground">
+                  {counts?.expiring30d ?? 0}
+                </p>
+              </div>
+            </div>
+
+            {items.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-border bg-secondary/20 px-4 py-6 text-center text-sm text-muted-foreground">
+                All employee documents are up to date
+              </div>
+            ) : (
+              <div className="divide-y divide-border rounded-lg border border-border">
+                {items.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-foreground">
+                        {item.fileName}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {item.employeeName} ·{" "}
+                        {CATEGORY_LABELS[item.category as DocumentCategory]}
+                      </p>
+                    </div>
+                    <AlertExpiryBadge
+                      bucket={item.expiryBucket}
+                      days={item.daysUntilExpiry}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </CardContent>
+
+      <CardFooter>
+        <Button asChild variant="outline" className="min-h-[44px] gap-2">
+          <Link href="/documents">
+            <FolderLock className="h-4 w-4" aria-hidden="true" />
+            View Document Vault
+          </Link>
+        </Button>
+      </CardFooter>
+    </Card>
+  );
 }
 
 export default function HomePage() {
@@ -65,6 +249,7 @@ export default function HomePage() {
         const permittedModules = RBAC_MODULES.filter(
           (mod) => session.permissions[mod]?.canView,
         );
+        const canViewDocuments = session.permissions.documents?.canView === true;
 
         return (
           <div className="mx-auto grid max-w-4xl gap-6">
@@ -109,6 +294,8 @@ export default function HomePage() {
                 </div>
               </CardContent>
             </Card>
+
+            <DocumentExpiryAlertsCard enabled={canViewDocuments} />
 
             <Card className="border-border bg-card shadow-sm">
               <CardHeader className="space-y-2">

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FileText,
+  FolderLock,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -74,6 +75,12 @@ const NAV_ITEMS: NavItem[] = [
     label: "Overview",
     href: "/",
     icon: LayoutDashboard,
+  },
+  {
+    label: "Documents",
+    href: "/documents",
+    icon: FolderLock,
+    requiredModule: "documents",
   },
   {
     label: "Roles & RBAC",

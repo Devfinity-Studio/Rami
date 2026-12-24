@@ -19,7 +19,9 @@ export type AuditAction =
   | "DOCUMENT_DELETED"
   | "DOCUMENT_DOWNLOADED"
   | "ATTENDANCE_OVERRIDDEN"
-  | "SHIFT_UPSERTED";
+  | "SHIFT_UPSERTED"
+  | "LOCATION_EMERGENCY_REVOKED"
+  | "LOCATION_TRACKING_RESTORED";
 
 export interface RecordAuditEventInput {
   actorId?: string | null;

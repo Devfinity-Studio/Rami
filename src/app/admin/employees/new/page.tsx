@@ -37,7 +37,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc/client";
 import type { DocumentCategory } from "@/server/db/schema/documents";
-import { MAX_DOCUMENT_SIZE_BYTES } from "@/server/lib/storage";
+
+const MAX_DOCUMENT_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
 type BloodGroup = (typeof BLOOD_GROUPS)[number];

@@ -12,7 +12,6 @@ import {
   Clock,
   CreditCard,
   FileText,
-  FolderLock,
   Landmark,
   LayoutDashboard,
   Loader2,
@@ -193,13 +192,6 @@ const NAV_ITEMS: NavItem[] = [
     icon: CreditCard,
     group: "Finance & Reports",
     requiredModule: "crm",
-  },
-  {
-    label: "Documents",
-    href: "/documents",
-    icon: FolderLock,
-    group: "Administration",
-    requiredModule: "documents",
   },
   {
     label: "Roles & RBAC",

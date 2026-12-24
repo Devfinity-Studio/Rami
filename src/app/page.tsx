@@ -9,12 +9,12 @@ import {
   Briefcase,
   Clock,
   Database,
-  FolderLock,
   Loader2,
   RefreshCw,
   Server,
   ShieldCheck,
   Truck,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
@@ -220,9 +220,9 @@ function DocumentExpiryAlertsCard({ enabled }: { enabled: boolean }) {
 
       <CardFooter>
         <Button asChild variant="outline" className="min-h-[44px] gap-2">
-          <Link href="/documents">
-            <FolderLock className="h-4 w-4" aria-hidden="true" />
-            View Document Vault
+          <Link href="/admin/employees">
+            <Users className="h-4 w-4" aria-hidden="true" />
+            Manage Employee Documents
           </Link>
         </Button>
       </CardFooter>
@@ -378,19 +378,6 @@ export default function HomePage() {
                         aria-hidden="true"
                       />
                       <span>My Leads</span>
-                    </Link>
-                  </Button>
-                  <Button
-                    asChild
-                    variant="outline"
-                    className="min-h-[52px] justify-start gap-3 rounded-xl bg-card px-4 text-sm font-semibold"
-                  >
-                    <Link href="/documents">
-                      <FolderLock
-                        className="h-5 w-5 shrink-0 text-amber-600"
-                        aria-hidden="true"
-                      />
-                      <span>My Documents</span>
                     </Link>
                   </Button>
                   <Button

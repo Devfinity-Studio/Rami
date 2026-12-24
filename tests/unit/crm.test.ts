@@ -441,4 +441,57 @@ describe("crmRouter", () => {
       }),
     );
   });
+
+  it("validates optional company, pincode, GST, and PAN fields on createCustomer", async () => {
+    const caller = makeCaller(USER_1_ID, "own");
+
+    await expect(
+      caller.crm.createCustomer({
+        firstName: "Rami",
+        pincode: "123",
+      }),
+    ).rejects.toThrow();
+
+    await expect(
+      caller.crm.createCustomer({
+        firstName: "Rami",
+        gstNumber: "INVALIDGST",
+      }),
+    ).rejects.toThrow();
+
+    await expect(
+      caller.crm.createCustomer({
+        firstName: "Rami",
+        panNumber: "BADPAN",
+      }),
+    ).rejects.toThrow();
+
+    mockInsertReturningQueue.push([
+      {
+        id: CUSTOMER_ID,
+        firstName: "Rami",
+        lastName: "Shah",
+        fullName: "Rami Shah",
+        companyName: "Rami Corp",
+        companyEmail: "ops@ramicorp.in",
+        pincode: "400001",
+        gstNumber: "22AAAAA0000A1Z5",
+        panNumber: "ABCDE1234F",
+      },
+    ]);
+
+    const created = await caller.crm.createCustomer({
+      firstName: "Rami",
+      lastName: "Shah",
+      companyName: "Rami Corp",
+      companyEmail: "ops@ramicorp.in",
+      pincode: "400001",
+      gstNumber: "22aaaaa0000a1z5",
+      panNumber: "abcde1234f",
+    });
+
+    expect(created.fullName).toBe("Rami Shah");
+    expect(created.gstNumber).toBe("22AAAAA0000A1Z5");
+    expect(created.panNumber).toBe("ABCDE1234F");
+  });
 });

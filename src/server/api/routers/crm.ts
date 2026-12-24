@@ -496,8 +496,15 @@ export const crmRouter = createTRPCRouter({
       return db
         .select({
           id: customers.id,
+          firstName: customers.firstName,
+          lastName: customers.lastName,
           fullName: customers.fullName,
           companyName: customers.companyName,
+          companyEmail: customers.companyEmail,
+          companyAddress: customers.companyAddress,
+          pincode: customers.pincode,
+          gstNumber: customers.gstNumber,
+          panNumber: customers.panNumber,
           email: customers.email,
           phone: customers.phone,
           address: customers.address,
@@ -513,6 +520,124 @@ export const crmRouter = createTRPCRouter({
         .leftJoin(users, eq(customers.assignedToId, users.id))
         .where(filters.length > 0 ? and(...filters) : undefined)
         .orderBy(desc(customers.updatedAt));
+    }),
+
+  createCustomer: permissionProcedure("crm", "create")
+    .input(
+      z.object({
+        firstName: z.string().trim().min(1, "First name is required").max(80),
+        lastName: z.string().trim().max(80).optional().or(z.literal("")),
+        email: z
+          .string()
+          .trim()
+          .email("Invalid email address")
+          .optional()
+          .or(z.literal("")),
+        phone: z
+          .string()
+          .trim()
+          .regex(/^[+\d\s()-]{7,20}$/, "Invalid phone number")
+          .optional()
+          .or(z.literal("")),
+        address: z.string().trim().max(500).optional().or(z.literal("")),
+        companyName: z.string().trim().max(160).optional().or(z.literal("")),
+        companyEmail: z
+          .string()
+          .trim()
+          .email("Invalid company email address")
+          .optional()
+          .or(z.literal("")),
+        companyAddress: z
+          .string()
+          .trim()
+          .max(500)
+          .optional()
+          .or(z.literal("")),
+        pincode: z
+          .string()
+          .trim()
+          .regex(/^\d{6}$/, "Pincode must be 6 digits")
+          .optional()
+          .or(z.literal("")),
+        gstNumber: z
+          .string()
+          .trim()
+          .transform((v) => v.toUpperCase())
+          .refine(
+            (v) =>
+              v === "" ||
+              /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(
+                v,
+              ),
+            "GSTIN must be 15 characters (e.g. 22AAAAA0000A1Z5)",
+          )
+          .optional()
+          .or(z.literal("")),
+        panNumber: z
+          .string()
+          .trim()
+          .transform((v) => v.toUpperCase())
+          .refine(
+            (v) => v === "" || /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(v),
+            "PAN must be 10 characters (e.g. ABCDE1234F)",
+          )
+          .optional()
+          .or(z.literal("")),
+        notes: z.string().trim().max(2000).optional().or(z.literal("")),
+        assignedToId: z.string().uuid().optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const fullName = [input.firstName, input.lastName]
+        .map((s) => s?.trim())
+        .filter(Boolean)
+        .join(" ");
+
+      const assignedToId =
+        ctx.scope === "all" ? (input.assignedToId ?? ctx.user.id) : ctx.user.id;
+
+      const [created] = await db
+        .insert(customers)
+        .values({
+          firstName: input.firstName,
+          lastName: input.lastName || null,
+          fullName,
+          email: input.email || null,
+          phone: input.phone || null,
+          address: input.address || null,
+          companyName: input.companyName || null,
+          companyEmail: input.companyEmail || null,
+          companyAddress: input.companyAddress || null,
+          pincode: input.pincode || null,
+          gstNumber: input.gstNumber || null,
+          panNumber: input.panNumber || null,
+          notes: input.notes || null,
+          assignedToId,
+          createdById: ctx.user.id,
+        })
+        .returning();
+
+      if (!created) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to create customer.",
+        });
+      }
+
+      await recordAuditEvent({
+        actorId: ctx.user.id,
+        action: "CRM_CUSTOMER_CREATED",
+        targetType: "customer",
+        targetId: created.id,
+        summary: `Created customer ${created.fullName}`,
+        metadata: {
+          companyName: created.companyName,
+          gstNumber: created.gstNumber,
+          panNumber: created.panNumber,
+        },
+      });
+
+      return created;
     }),
 
   getCustomerDetail: permissionProcedure("crm", "view")

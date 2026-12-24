@@ -78,26 +78,37 @@ interface NavItem {
   label: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
+  group: "Core" | "CRM & Fleet" | "Finance & Reports" | "Administration";
   requiredModule?: RbacModule;
   requiredScope?: "all";
 }
+
+const NAV_GROUPS: Array<NavItem["group"]> = [
+  "Core",
+  "CRM & Fleet",
+  "Finance & Reports",
+  "Administration",
+];
 
 const NAV_ITEMS: NavItem[] = [
   {
     label: "Overview",
     href: "/",
     icon: LayoutDashboard,
+    group: "Core",
   },
   {
     label: "Attendance",
     href: "/attendance",
     icon: Clock,
+    group: "Core",
     requiredModule: "attendance",
   },
   {
     label: "Team Attendance",
     href: "/admin/attendance",
     icon: CalendarCheck,
+    group: "Core",
     requiredModule: "attendance",
     requiredScope: "all",
   },
@@ -105,6 +116,7 @@ const NAV_ITEMS: NavItem[] = [
     label: "Live Field View",
     href: "/admin/live-map",
     icon: MapPin,
+    group: "Core",
     requiredModule: "location",
     requiredScope: "all",
   },
@@ -112,66 +124,77 @@ const NAV_ITEMS: NavItem[] = [
     label: "Leads",
     href: "/crm/leads",
     icon: Briefcase,
+    group: "CRM & Fleet",
     requiredModule: "crm",
   },
   {
     label: "Customers",
     href: "/crm/customers",
     icon: Building2,
+    group: "CRM & Fleet",
     requiredModule: "crm",
   },
   {
     label: "Fleet",
     href: "/fleet",
     icon: Truck,
+    group: "CRM & Fleet",
     requiredModule: "fleet",
   },
   {
     label: "Loans",
     href: "/loans",
     icon: Landmark,
+    group: "Finance & Reports",
     requiredModule: "loans",
   },
   {
     label: "Shares",
     href: "/shares",
     icon: Percent,
+    group: "Finance & Reports",
     requiredModule: "shares",
   },
   {
     label: "Payroll",
     href: "/payroll",
     icon: ReceiptText,
+    group: "Finance & Reports",
     requiredModule: "payroll",
   },
   {
     label: "Reports",
     href: "/reports",
     icon: BarChart3,
+    group: "Finance & Reports",
     requiredModule: "reports",
   },
   {
     label: "Documents",
     href: "/documents",
     icon: FolderLock,
+    group: "Administration",
     requiredModule: "documents",
   },
   {
     label: "Roles & RBAC",
     href: "/admin/roles",
     icon: ShieldCheck,
+    group: "Administration",
     requiredModule: "admin_rbac",
   },
   {
     label: "Employees",
     href: "/admin/employees",
     icon: Users,
+    group: "Administration",
     requiredModule: "admin_rbac",
   },
   {
     label: "Audit Log",
     href: "/admin/audit-log",
     icon: FileText,
+    group: "Administration",
     requiredModule: "admin_rbac",
   },
 ];
@@ -265,38 +288,53 @@ export function AppShell({ title = "Rami Operations", children }: AppShellProps)
   return (
     <div className="flex min-h-screen bg-background text-foreground">
       {/* Desktop Left Sidebar */}
-      <aside className="hidden w-[240px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:flex">
-        <div className="flex h-16 items-center gap-2 px-5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">
+      <aside className="hidden w-[256px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:flex">
+        <div className="flex h-16 shrink-0 items-center gap-2.5 px-5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground shadow-2xs">
             R
           </div>
-          <span className="text-base font-semibold tracking-tight text-sidebar-foreground">
-            Rami Ops
-          </span>
+          <div className="min-w-0">
+            <span className="block truncate text-base font-semibold tracking-tight text-sidebar-foreground">
+              Rami Ops
+            </span>
+          </div>
         </div>
         <Separator />
 
         <nav
           aria-label="Primary navigation"
-          className="flex flex-1 flex-col gap-1 p-3"
+          className="flex flex-1 flex-col gap-4 overflow-y-auto p-3"
         >
-          {visibleNavItems.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href;
+          {NAV_GROUPS.map((groupName) => {
+            const groupItems = visibleNavItems.filter(
+              (item) => item.group === groupName,
+            );
+            if (groupItems.length === 0) return null;
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex min-h-[44px] items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors",
-                  active
-                    ? "bg-primary text-primary-foreground"
-                    : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                )}
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
-              </Link>
+              <div key={groupName} className="space-y-1">
+                <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                  {groupName}
+                </p>
+                {groupItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = pathname === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={cn(
+                        "flex min-h-[40px] items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
+                        active
+                          ? "bg-primary text-primary-foreground shadow-2xs"
+                          : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                      )}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
             );
           })}
         </nav>
@@ -386,8 +424,11 @@ export function AppShell({ title = "Rami Operations", children }: AppShellProps)
                   <Menu className="h-5 w-5" aria-hidden="true" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-[280px] p-0">
-                <SheetHeader className="border-b border-border p-4 text-left">
+              <SheetContent
+                side="left"
+                className="flex w-[280px] flex-col p-0"
+              >
+                <SheetHeader className="shrink-0 border-b border-border p-4 text-left">
                   <SheetTitle className="text-base font-semibold">
                     Rami Operations
                   </SheetTitle>
@@ -397,26 +438,42 @@ export function AppShell({ title = "Rami Operations", children }: AppShellProps)
                 </SheetHeader>
                 <nav
                   aria-label="Mobile drawer navigation"
-                  className="flex flex-col gap-1 p-3"
+                  className="flex flex-1 flex-col gap-3 overflow-y-auto p-3"
                 >
-                  {visibleNavItems.map((item) => {
-                    const Icon = item.icon;
-                    const active = pathname === item.href;
+                  {NAV_GROUPS.map((groupName) => {
+                    const groupItems = visibleNavItems.filter(
+                      (item) => item.group === groupName,
+                    );
+                    if (groupItems.length === 0) return null;
                     return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={() => setMobileMenuOpen(false)}
-                        className={cn(
-                          "flex min-h-[44px] items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors",
-                          active
-                            ? "bg-primary text-primary-foreground"
-                            : "text-foreground hover:bg-secondary",
-                        )}
-                      >
-                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span>{item.label}</span>
-                      </Link>
+                      <div key={groupName} className="space-y-1">
+                        <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                          {groupName}
+                        </p>
+                        {groupItems.map((item) => {
+                          const Icon = item.icon;
+                          const active = pathname === item.href;
+                          return (
+                            <Link
+                              key={item.href}
+                              href={item.href}
+                              onClick={() => setMobileMenuOpen(false)}
+                              className={cn(
+                                "flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
+                                active
+                                  ? "bg-primary text-primary-foreground"
+                                  : "text-foreground hover:bg-secondary",
+                              )}
+                            >
+                              <Icon
+                                className="h-4 w-4 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span>{item.label}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
                     );
                   })}
                 </nav>
@@ -446,34 +503,49 @@ export function AppShell({ title = "Rami Operations", children }: AppShellProps)
         <OfflineSyncBanner />
 
         {/* Page Body */}
-        <main className="flex-1 p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:p-6 md:pb-6">
-          {typeof children === "function" ? children(session) : children}
+        <main className="flex-1 p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:p-6 lg:p-8 lg:pb-8">
+          <div className="mx-auto w-full max-w-[1440px]">
+            {typeof children === "function" ? children(session) : children}
+          </div>
         </main>
 
-        {/* Mobile Bottom Navigation */}
+        {/* Mobile Sticky Bottom Navigation Bar */}
         <nav
-          aria-label="Mobile bottom navigation"
-          className="fixed inset-x-0 bottom-0 z-30 flex min-h-[64px] items-center justify-around border-t border-border bg-card px-2 pb-[env(safe-area-inset-bottom)] md:hidden"
+          aria-label="Mobile quick navigation"
+          className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-border bg-card/95 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-sm md:hidden"
         >
-          {visibleNavItems.slice(0, 4).map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href;
+          {[
+            { label: "Overview", href: "/", icon: LayoutDashboard },
+            { label: "Attendance", href: "/attendance", icon: Clock },
+            { label: "Leads", href: "/crm/leads", icon: Briefcase },
+            { label: "Fleet", href: "/fleet", icon: Truck },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = pathname === tab.href;
             return (
               <Link
-                key={item.href}
-                href={item.href}
+                key={tab.href}
+                href={tab.href}
                 className={cn(
-                  "flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors",
+                  "flex min-h-[48px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-[11px] font-medium transition-colors",
                   active
                     ? "text-primary"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Icon className="h-4 w-4" aria-hidden="true" />
-                <span className="truncate">{item.label}</span>
+                <Icon className="h-5 w-5" aria-hidden="true" />
+                <span>{tab.label}</span>
               </Link>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            className="flex min-h-[48px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+          >
+            <Menu className="h-5 w-5" aria-hidden="true" />
+            <span>More</span>
+          </button>
         </nav>
       </div>
     </div>

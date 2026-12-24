@@ -5,12 +5,16 @@ import { useCallback, useState } from "react";
 import {
   Activity,
   AlertTriangle,
+  BarChart3,
+  Briefcase,
+  Clock,
   Database,
   FolderLock,
   Loader2,
   RefreshCw,
   Server,
   ShieldCheck,
+  Truck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
@@ -252,52 +256,108 @@ export default function HomePage() {
         const canViewDocuments = session.permissions.documents?.canView === true;
 
         return (
-          <div className="mx-auto grid max-w-4xl gap-6">
-            <Card className="border-border bg-card shadow-sm">
-              <CardHeader className="space-y-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck
-                      className="h-5 w-5 text-primary"
-                      aria-hidden="true"
-                    />
-                    <CardTitle className="text-xl font-semibold">
-                      Welcome, {session.user.fullName}
-                    </CardTitle>
-                  </div>
-                  <Badge variant="default">{session.user.roleName}</Badge>
-                </div>
-                <CardDescription>
-                  Signed in as {session.user.email}
-                  {session.user.employeeCode
-                    ? ` · ${session.user.employeeCode}`
-                    : ""}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <p className="text-xs font-semibold text-muted-foreground uppercase">
-                  Permitted Modules ({permittedModules.length})
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {permittedModules.length > 0 ? (
-                    permittedModules.map((mod) => (
-                      <Badge key={mod} variant="secondary">
-                        {mod.replace("_", " ")} (
-                        {session.permissions[mod].scope})
-                      </Badge>
-                    ))
-                  ) : (
-                    <p className="text-sm text-muted-foreground">
-                      No modules are currently enabled for your role.
+          <div className="space-y-6">
+            {/* Quick Actions Strip (2x2 on Phone, 4-col on Desktop) */}
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <Button
+                asChild
+                className="min-h-[52px] justify-start gap-3 rounded-xl px-4 text-sm font-semibold shadow-2xs"
+              >
+                <Link href="/attendance">
+                  <Clock className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span>Check In / Out</span>
+                </Link>
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                className="min-h-[52px] justify-start gap-3 rounded-xl bg-card px-4 text-sm font-semibold"
+              >
+                <Link href="/crm/leads">
+                  <Briefcase
+                    className="h-5 w-5 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
+                  <span>Leads Pipeline</span>
+                </Link>
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                className="min-h-[52px] justify-start gap-3 rounded-xl bg-card px-4 text-sm font-semibold"
+              >
+                <Link href="/fleet">
+                  <Truck
+                    className="h-5 w-5 shrink-0 text-amber-600"
+                    aria-hidden="true"
+                  />
+                  <span>Fleet & Fuel</span>
+                </Link>
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                className="min-h-[52px] justify-start gap-3 rounded-xl bg-card px-4 text-sm font-semibold"
+              >
+                <Link href="/reports">
+                  <BarChart3
+                    className="h-5 w-5 shrink-0 text-emerald-600"
+                    aria-hidden="true"
+                  />
+                  <span>Reports</span>
+                </Link>
+              </Button>
+            </div>
+
+            <div className="grid gap-6 lg:grid-cols-12">
+              <div className="space-y-6 lg:col-span-7">
+                <DocumentExpiryAlertsCard enabled={canViewDocuments} />
+
+                <Card className="border-border bg-card shadow-2xs">
+                  <CardHeader className="space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <ShieldCheck
+                          className="h-5 w-5 text-primary"
+                          aria-hidden="true"
+                        />
+                        <CardTitle className="text-xl font-semibold">
+                          Welcome, {session.user.fullName}
+                        </CardTitle>
+                      </div>
+                      <Badge variant="default">{session.user.roleName}</Badge>
+                    </div>
+                    <CardDescription>
+                      Signed in as {session.user.email}
+                      {session.user.employeeCode
+                        ? ` · ${session.user.employeeCode}`
+                        : ""}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase">
+                      Permitted Modules ({permittedModules.length})
                     </p>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+                    <div className="flex flex-wrap gap-2">
+                      {permittedModules.length > 0 ? (
+                        permittedModules.map((mod) => (
+                          <Badge key={mod} variant="secondary">
+                            {mod.replace("_", " ")} (
+                            {session.permissions[mod].scope})
+                          </Badge>
+                        ))
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          No modules are currently enabled for your role.
+                        </p>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
 
-            <DocumentExpiryAlertsCard enabled={canViewDocuments} />
-
-            <Card className="border-border bg-card shadow-sm">
+              <div className="lg:col-span-5">
+                <Card className="border-border bg-card shadow-2xs">
               <CardHeader className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -407,7 +467,9 @@ export default function HomePage() {
                   {loading ? "Checking..." : "Refresh System Status"}
                 </Button>
               </CardFooter>
-            </Card>
+                </Card>
+              </div>
+            </div>
           </div>
         );
       }}

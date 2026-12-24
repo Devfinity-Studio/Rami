@@ -72,3 +72,14 @@ Plans:
 Plans:
 
 - [ ] TBD (run /gsd-plan-phase 15 to break down)
+
+### Phase 16: Configurable Payroll Loan Auto-Deduction Rules & Admin System Settings Tab
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 15
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (run /gsd-plan-phase 16 to break down)

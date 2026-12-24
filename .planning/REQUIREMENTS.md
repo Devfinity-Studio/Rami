@@ -18,10 +18,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Attendance
 
-- [ ] **ATTN-01**: Employee can check in and check out daily with server timestamp and GPS coordinates
-- [ ] **ATTN-02**: Admin/authorized manager can manually mark, edit, or approve daily attendance, shifts, and leave with an audit reason
-- [ ] **ATTN-03**: Employee can view their own attendance calendar/history and shift status
-- [ ] **ATTN-04**: Attendance summary computes worked days, late arrivals, absences, and approved leaves per pay period
+- [x] **ATTN-01**: Employee can check in and check out daily with server timestamp and GPS coordinates
+- [x] **ATTN-02**: Admin/authorized manager can manually mark, edit, or approve daily attendance, shifts, and leave with an audit reason
+- [x] **ATTN-03**: Employee can view their own attendance calendar/history and shift status
+- [x] **ATTN-04**: Attendance summary computes worked days, late arrivals, absences, and approved leaves per pay period
 
 ### Live Location Tracking (`virat-crm` Pattern)
 
@@ -114,7 +114,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | AUTH-01..06 | Phase 1 | Complete |
 | QUAL-01..02 | Phase 1 | Complete |
 | DOCS-01..04 | Phase 2 | Complete |
-| ATTN-01..04 | Phase 3 | Pending |
+| ATTN-01..04 | Phase 3 | Complete |
 | LOC-02..06 | Phase 4 | Pending |
 | LOC-01 | Phase 5 | Pending |
 | MOBL-01..02 | Phase 5 | Pending |

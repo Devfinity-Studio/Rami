@@ -106,3 +106,14 @@ Plans:
 Plans:
 
 - [x] Phase 18 executed: Payable & Receivable bills, Materials Bought/Sold ledger, Livekeeping sync, unit tests, and full build verification.
+
+### Phase 19: Full UI Rebuild with Stitch MCP, Prebuilt shadcn/ui & Aceternity UI Components
+
+**Goal:** Rebuild the entire Rami UI using Stitch MCP for design direction and prebuilt shadcn/ui & Aceternity UI components (via CLI/registries rather than custom hand-rolled primitives) to deliver a more colorful, accessible, mobile-friendly (larger touch targets), and microanimated experience across every page — verified by Gravitas gates.
+**Requirements**: [UIX-01, UIX-02, UIX-03, UIX-04]
+**Depends on:** Phase 18
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (run `/gsd-plan-phase 19` or `/gsd-autonomous --only 19` to plan & execute)

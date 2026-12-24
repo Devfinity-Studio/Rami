@@ -7,6 +7,7 @@ import {
   RBAC_MODULES,
   rolePermissions,
   roles,
+  shifts,
   users,
   type RbacModule,
 } from "@/server/db/schema";
@@ -116,6 +117,18 @@ async function seed() {
     console.log(`Super Admin user already exists: ${adminEmail}`);
   }
 
+  await db
+    .insert(shifts)
+    .values({
+      name: "Standard Day Shift",
+      startTime: "09:00",
+      endTime: "18:00",
+      graceMinutes: 15,
+      isDefault: true,
+    })
+    .onConflictDoNothing({ target: shifts.name });
+
+  console.log("Seeded default shift: Standard Day Shift (09:00-18:00).");
   console.log("Seed complete.");
   process.exit(0);
 }

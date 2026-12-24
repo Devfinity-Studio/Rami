@@ -1,3 +1,4 @@
+import { attendanceRouter } from "@/server/api/routers/attendance";
 import { auditRouter } from "@/server/api/routers/audit";
 import { documentsRouter } from "@/server/api/routers/documents";
 import { employeesRouter } from "@/server/api/routers/employees";
@@ -9,6 +10,7 @@ export const appRouter = createTRPCRouter({
   employees: employeesRouter,
   audit: auditRouter,
   documents: documentsRouter,
+  attendance: attendanceRouter,
 });
 
 export type AppRouter = typeof appRouter;

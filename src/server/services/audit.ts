@@ -13,7 +13,11 @@ export type AuditAction =
   | "ACCOUNT_REACTIVATED"
   | "LOGIN_SUCCESS"
   | "LOGIN_FAILED"
-  | "SENSITIVE_OVERRIDE";
+  | "SENSITIVE_OVERRIDE"
+  | "DOCUMENT_UPLOADED"
+  | "DOCUMENT_REPLACED"
+  | "DOCUMENT_DELETED"
+  | "DOCUMENT_DOWNLOADED";
 
 export interface RecordAuditEventInput {
   actorId?: string | null;

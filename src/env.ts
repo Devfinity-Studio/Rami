@@ -14,6 +14,11 @@ const envSchema = z.object({
     .default("dev-only-jwt-secret-change-in-production-32chars"),
   SEED_ADMIN_EMAIL: z.string().email().default("admin@rami.local"),
   SEED_ADMIN_PASSWORD: z.string().min(8).default("ChangeMe123!"),
+  S3_ENDPOINT: z.string().default(""),
+  S3_REGION: z.string().default("auto"),
+  S3_BUCKET: z.string().default(""),
+  S3_ACCESS_KEY_ID: z.string().default(""),
+  S3_SECRET_ACCESS_KEY: z.string().default(""),
 });
 
 function loadEnv() {

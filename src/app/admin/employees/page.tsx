@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   Loader2,
@@ -169,12 +170,6 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
     setSupervisorId("NONE");
   }
 
-  function openCreateDialog() {
-    resetForm();
-    setRoleId(rolesList[0]?.id ?? "");
-    setFormOpen(true);
-  }
-
   function openEditDialog(employee: EmployeeItem) {
     setEditingEmployee(employee);
     setFullName(employee.fullName);
@@ -247,13 +242,11 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
           </p>
         </div>
         {canCreate && (
-          <Button
-            type="button"
-            onClick={openCreateDialog}
-            className="min-h-[44px] gap-2"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Add Employee
+          <Button asChild className="min-h-[44px] gap-2">
+            <Link href="/admin/employees/new">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add Employee
+            </Link>
           </Button>
         )}
       </div>
@@ -349,13 +342,11 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
                   </Button>
                 )}
                 {canCreate && (
-                  <Button
-                    type="button"
-                    className="min-h-[44px] gap-2"
-                    onClick={openCreateDialog}
-                  >
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                    Add Employee
+                  <Button asChild className="min-h-[44px] gap-2">
+                    <Link href="/admin/employees/new">
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      Add Employee
+                    </Link>
                   </Button>
                 )}
               </div>

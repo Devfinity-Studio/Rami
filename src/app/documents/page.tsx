@@ -66,6 +66,11 @@ const CATEGORY_LABELS: Record<DocumentCategory, string> = {
   DRIVERS_LICENSE: "Driver's License",
   EMPLOYMENT_CONTRACT: "Employment Contract",
   MEDICAL_INSURANCE: "Medical / Insurance",
+  AADHAR_CARD: "Aadhar Card",
+  PAN_CARD: "PAN Card",
+  TENTH_MARKSHEET: "10th Marksheet",
+  TWELFTH_MARKSHEET: "12th Marksheet",
+  HEALTH_REPORT: "Health Report",
   OTHER: "Other",
 };
 
@@ -74,6 +79,12 @@ const CATEGORY_OPTIONS: Array<{ value: DocumentCategory; label: string }> = [
   { value: "PASSPORT", label: "Passport" },
   { value: "DRIVERS_LICENSE", label: "Driver's License" },
   { value: "EMPLOYMENT_CONTRACT", label: "Employment Contract" },
+  { value: "MEDICAL_INSURANCE", label: "Medical / Insurance" },
+  { value: "AADHAR_CARD", label: "Aadhar Card" },
+  { value: "PAN_CARD", label: "PAN Card" },
+  { value: "TENTH_MARKSHEET", label: "10th Marksheet" },
+  { value: "TWELFTH_MARKSHEET", label: "12th Marksheet" },
+  { value: "HEALTH_REPORT", label: "Health Report" },
   { value: "MEDICAL_INSURANCE", label: "Medical / Insurance" },
   { value: "OTHER", label: "Other" },
 ];

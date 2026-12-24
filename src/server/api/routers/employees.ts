@@ -11,8 +11,15 @@ import { recordAuditEvent } from "@/server/services/audit";
 const SAFE_USER_SELECT = {
   id: users.id,
   employeeCode: users.employeeCode,
+  firstName: users.firstName,
+  lastName: users.lastName,
   fullName: users.fullName,
   email: users.email,
+  profilePhotoUrl: users.profilePhotoUrl,
+  phone: users.phone,
+  address: users.address,
+  bloodGroup: users.bloodGroup,
+  workLocationType: users.workLocationType,
   roleId: users.roleId,
   supervisorId: users.supervisorId,
   roleName: roles.name,
@@ -23,6 +30,9 @@ const SAFE_USER_SELECT = {
   createdAt: users.createdAt,
   updatedAt: users.updatedAt,
 };
+
+const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
+const WORK_LOCATION_TYPES = ["ON_SITE", "REMOTE", "HYBRID"] as const;
 
 export const employeesRouter = createTRPCRouter({
   list: permissionProcedure("admin_rbac", "view")
@@ -68,15 +78,49 @@ export const employeesRouter = createTRPCRouter({
         .orderBy(asc(users.fullName));
     }),
 
+  listSupervisors: permissionProcedure("admin_rbac", "view").query(
+    async () => {
+      return db
+        .select({
+          id: users.id,
+          employeeCode: users.employeeCode,
+          fullName: users.fullName,
+          email: users.email,
+        })
+        .from(users)
+        .innerJoin(roles, eq(users.roleId, roles.id))
+        .where(and(eq(users.status, "ACTIVE"), eq(roles.name, "Supervisor")))
+        .orderBy(asc(users.fullName));
+    },
+  ),
+
   create: permissionProcedure("admin_rbac", "create")
     .input(
       z.object({
-        fullName: z.string().trim().min(2).max(120),
+        firstName: z.string().trim().min(1).max(60).optional(),
+        lastName: z.string().trim().max(60).optional().nullable(),
+        fullName: z.string().trim().min(2).max(120).optional(),
         email: z.string().trim().email().max(255),
         employeeCode: z.string().trim().max(32).optional().nullable(),
         password: z.string().min(6).max(128),
         roleId: z.string().uuid(),
         supervisorId: z.string().uuid().optional().nullable(),
+        profilePhotoUrl: z
+          .string()
+          .max(1_500_000)
+          .refine(
+            (val) =>
+              val.startsWith("data:image/") ||
+              val.startsWith("https://") ||
+              val.startsWith("http://"),
+            "Profile photo must be a valid image.",
+          )
+          .optional()
+          .nullable(),
+        phone: z.string().trim().max(32).optional().nullable(),
+        address: z.string().trim().max(500).optional().nullable(),
+        bloodGroup: z.enum(BLOOD_GROUPS).optional().nullable(),
+        workLocationType: z.enum(WORK_LOCATION_TYPES).optional().nullable(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -126,13 +170,34 @@ export const employeesRouter = createTRPCRouter({
 
       const passwordHash = await bcrypt.hash(input.password, 12);
 
+      const resolvedFullName =
+        input.fullName?.trim() ||
+        [input.firstName?.trim(), input.lastName?.trim()]
+          .filter(Boolean)
+          .join(" ")
+          .trim();
+
+      if (!resolvedFullName || resolvedFullName.length < 2) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "First name or full name is required.",
+        });
+      }
+
       const [created] = await db
         .insert(users)
         .values({
-          fullName: input.fullName,
+          firstName: input.firstName?.trim() || null,
+          lastName: input.lastName?.trim() || null,
+          fullName: resolvedFullName,
           email: normalizedEmail,
           employeeCode: normalizedCode,
           passwordHash,
+          profilePhotoUrl: input.profilePhotoUrl ?? null,
+          phone: input.phone?.trim() || null,
+          address: input.address?.trim() || null,
+          bloodGroup: input.bloodGroup ?? null,
+          workLocationType: input.workLocationType ?? "ON_SITE",
           roleId: role.id,
           supervisorId: input.supervisorId ?? null,
           status: "ACTIVE",
@@ -140,8 +205,15 @@ export const employeesRouter = createTRPCRouter({
         .returning({
           id: users.id,
           employeeCode: users.employeeCode,
+          firstName: users.firstName,
+          lastName: users.lastName,
           fullName: users.fullName,
           email: users.email,
+          profilePhotoUrl: users.profilePhotoUrl,
+          phone: users.phone,
+          address: users.address,
+          bloodGroup: users.bloodGroup,
+          workLocationType: users.workLocationType,
           roleId: users.roleId,
           supervisorId: users.supervisorId,
           status: users.status,
@@ -183,11 +255,29 @@ export const employeesRouter = createTRPCRouter({
     .input(
       z.object({
         id: z.string().uuid(),
-        fullName: z.string().trim().min(2).max(120),
+        firstName: z.string().trim().min(1).max(60).optional().nullable(),
+        lastName: z.string().trim().max(60).optional().nullable(),
+        fullName: z.string().trim().min(2).max(120).optional(),
         email: z.string().trim().email().max(255),
         employeeCode: z.string().trim().max(32).optional().nullable(),
         roleId: z.string().uuid(),
         supervisorId: z.string().uuid().optional().nullable(),
+        profilePhotoUrl: z
+          .string()
+          .max(1_500_000)
+          .refine(
+            (val) =>
+              val.startsWith("data:image/") ||
+              val.startsWith("https://") ||
+              val.startsWith("http://"),
+            "Profile photo must be a valid image.",
+          )
+          .optional()
+          .nullable(),
+        phone: z.string().trim().max(32).optional().nullable(),
+        address: z.string().trim().max(500).optional().nullable(),
+        bloodGroup: z.enum(BLOOD_GROUPS).optional().nullable(),
+        workLocationType: z.enum(WORK_LOCATION_TYPES).optional().nullable(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -274,15 +364,44 @@ export const employeesRouter = createTRPCRouter({
         });
       }
 
+      const resolvedFullName =
+        input.fullName?.trim() ||
+        [input.firstName?.trim(), input.lastName?.trim()]
+          .filter(Boolean)
+          .join(" ")
+          .trim() ||
+        existing.fullName;
+
       const [updated] = await db
         .update(users)
         .set({
-          fullName: input.fullName,
+          ...(input.firstName !== undefined
+            ? { firstName: input.firstName?.trim() || null }
+            : {}),
+          ...(input.lastName !== undefined
+            ? { lastName: input.lastName?.trim() || null }
+            : {}),
+          fullName: resolvedFullName,
           email: normalizedEmail,
           employeeCode: normalizedCode,
           roleId: role.id,
           ...(input.supervisorId !== undefined
             ? { supervisorId: input.supervisorId }
+            : {}),
+          ...(input.profilePhotoUrl !== undefined
+            ? { profilePhotoUrl: input.profilePhotoUrl }
+            : {}),
+          ...(input.phone !== undefined
+            ? { phone: input.phone?.trim() || null }
+            : {}),
+          ...(input.address !== undefined
+            ? { address: input.address?.trim() || null }
+            : {}),
+          ...(input.bloodGroup !== undefined
+            ? { bloodGroup: input.bloodGroup }
+            : {}),
+          ...(input.workLocationType !== undefined
+            ? { workLocationType: input.workLocationType }
             : {}),
           updatedAt: new Date(),
         })
@@ -290,8 +409,15 @@ export const employeesRouter = createTRPCRouter({
         .returning({
           id: users.id,
           employeeCode: users.employeeCode,
+          firstName: users.firstName,
+          lastName: users.lastName,
           fullName: users.fullName,
           email: users.email,
+          profilePhotoUrl: users.profilePhotoUrl,
+          phone: users.phone,
+          address: users.address,
+          bloodGroup: users.bloodGroup,
+          workLocationType: users.workLocationType,
           roleId: users.roleId,
           supervisorId: users.supervisorId,
           status: users.status,

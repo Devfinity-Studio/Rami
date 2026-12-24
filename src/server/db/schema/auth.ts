@@ -70,9 +70,16 @@ export const rolePermissions = pgTable(
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
   employeeCode: varchar("employee_code", { length: 32 }).unique(),
+  firstName: varchar("first_name", { length: 60 }),
+  lastName: varchar("last_name", { length: 60 }),
   fullName: varchar("full_name", { length: 120 }).notNull(),
   email: varchar("email", { length: 255 }).notNull().unique(),
   passwordHash: text("password_hash").notNull(),
+  profilePhotoUrl: text("profile_photo_url"),
+  phone: varchar("phone", { length: 32 }),
+  address: text("address"),
+  bloodGroup: varchar("blood_group", { length: 16 }),
+  workLocationType: varchar("work_location_type", { length: 24 }),
   roleId: uuid("role_id")
     .notNull()
     .references(() => roles.id, { onDelete: "restrict" }),

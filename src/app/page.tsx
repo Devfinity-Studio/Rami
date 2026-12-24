@@ -54,6 +54,11 @@ const CATEGORY_LABELS: Record<DocumentCategory, string> = {
   DRIVERS_LICENSE: "Driver's License",
   EMPLOYMENT_CONTRACT: "Employment Contract",
   MEDICAL_INSURANCE: "Medical / Insurance",
+  AADHAR_CARD: "Aadhar Card",
+  PAN_CARD: "PAN Card",
+  TENTH_MARKSHEET: "10th Marksheet",
+  TWELFTH_MARKSHEET: "12th Marksheet",
+  HEALTH_REPORT: "Health Report",
   OTHER: "Other",
 };
 

@@ -40,7 +40,9 @@ export type AuditAction =
   | "LOAN_MANUAL_REPAYMENT"
   | "SHARE_RULE_UPSERTED"
   | "SHARE_ACCRUED"
-  | "SHARE_APPROVED";
+  | "SHARE_APPROVED"
+  | "SALARY_STRUCTURE_UPSERTED"
+  | "PAYROLL_FINALIZED";
 
 export interface RecordAuditEventInput {
   actorId?: string | null;

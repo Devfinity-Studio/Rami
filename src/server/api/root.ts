@@ -6,6 +6,8 @@ import { employeesRouter } from "@/server/api/routers/employees";
 import { fleetRouter } from "@/server/api/routers/fleet";
 import { loansRouter } from "@/server/api/routers/loans";
 import { locationRouter } from "@/server/api/routers/location";
+import { payrollRouter } from "@/server/api/routers/payroll";
+import { reportsRouter } from "@/server/api/routers/reports";
 import { rolesRouter } from "@/server/api/routers/roles";
 import { sharesRouter } from "@/server/api/routers/shares";
 import { createTRPCRouter } from "@/server/api/trpc";
@@ -21,6 +23,8 @@ export const appRouter = createTRPCRouter({
   fleet: fleetRouter,
   loans: loansRouter,
   shares: sharesRouter,
+  payroll: payrollRouter,
+  reports: reportsRouter,
 });
 
 export type AppRouter = typeof appRouter;

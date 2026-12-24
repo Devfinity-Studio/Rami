@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  BarChart3,
   Briefcase,
   Building2,
   CalendarCheck,
@@ -17,6 +18,7 @@ import {
   MapPin,
   Menu,
   Percent,
+  ReceiptText,
   ShieldCheck,
   Truck,
   Users,
@@ -135,6 +137,18 @@ const NAV_ITEMS: NavItem[] = [
     href: "/shares",
     icon: Percent,
     requiredModule: "shares",
+  },
+  {
+    label: "Payroll",
+    href: "/payroll",
+    icon: ReceiptText,
+    requiredModule: "payroll",
+  },
+  {
+    label: "Reports",
+    href: "/reports",
+    icon: BarChart3,
+    requiredModule: "reports",
   },
   {
     label: "Documents",

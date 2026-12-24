@@ -61,3 +61,14 @@
 Plans:
 
 - [ ] TBD (run /gsd-plan-phase 14 to break down)
+
+### Phase 15: Role Switcher, Role-Specific Views, Selfie + GPS + Geofenced Attendance & Per-Employee Admin Attendance
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 14
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (run /gsd-plan-phase 15 to break down)

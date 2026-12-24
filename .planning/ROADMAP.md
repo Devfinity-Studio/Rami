@@ -14,26 +14,32 @@
 ## Phase Details
 
 ### Phase 11: Production Hardening & Auth Restoration
+
 **Goal:** Harden authentication, secrets, Redis location pipeline, and query scalability for production deployment.
 **Requirements:** [HARD-01, HARD-02, HARD-03, HARD-04]
 **Success Criteria:**
+
   1. Production startup fails fast if `AUTH_JWT_SECRET`, `S3_*`, or `DEMO_OPEN_ACCESS` are misconfigured.
   2. `POST /api/auth/login` enforces Redis rate limiting and storage tokens use a derived/dedicated signing key.
   3. `/api/location/stage` uses a single Redis pipeline without per-ping Postgres writes, and `drainStagedLocationsToDb` is concurrency-safe.
   4. `employees.list`, `documents.list`, and `location.getRouteHistory` support pagination and SQL-side expiry filtering.
 
 ### Phase 12: UI/UX Modularization & Capacitor Release Readiness
+
 **Goal:** Modularize oversized page components, harden offline GPS batch flushing, and prepare Capacitor native builds.
 **Requirements:** [MOBX-01, MOBX-02, MOBX-03]
 **Success Criteria:**
+
   1. Large route files are split into clean, reusable feature components under `src/components/`.
   2. Offline GPS queue flushes chunk points in batches with incremental acknowledgment.
   3. `capacitor.config.ts` enforces HTTPS in release builds and `npx cap sync` succeeds cleanly.
 
 ### Phase 13: Live Integration & Playwright E2E Suite
+
 **Goal:** Verify end-to-end correctness with live DB/Redis integration tests and Playwright browser E2E tests.
 **Requirements:** [E2E-01, E2E-02, E2E-03]
 **Success Criteria:**
+
   1. Integration tests verify Drizzle constraints, RBAC cache invalidation, and Redis->Postgres sync atomicity.
   2. Playwright E2E suite passes across core operational workflows with zero console or 404/500 network errors.
 
@@ -44,3 +50,14 @@
 | 11. Production Hardening & Auth Restoration | 0/TBD | Not started | - |
 | 12. UI/UX Modularization & Capacitor Release Readiness | 0/TBD | Not started | - |
 | 13. Live Integration & Playwright E2E Suite | 0/TBD | Not started | - |
+
+### Phase 14: Use STITCH MCP to improve UI/UX, fix UI issues, and ensure responsiveness across mobile phones and large screens
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 13
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (run /gsd-plan-phase 14 to break down)

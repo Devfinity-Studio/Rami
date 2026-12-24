@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Loader2,
   LogOut,
+  MapPin,
   Menu,
   ShieldCheck,
   Users,
@@ -90,6 +91,13 @@ const NAV_ITEMS: NavItem[] = [
     href: "/admin/attendance",
     icon: CalendarCheck,
     requiredModule: "attendance",
+    requiredScope: "all",
+  },
+  {
+    label: "Live Field View",
+    href: "/admin/live-map",
+    icon: MapPin,
+    requiredModule: "location",
     requiredScope: "all",
   },
   {

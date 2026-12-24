@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
   ChevronLeft,
@@ -11,6 +11,8 @@ import {
   LogOut,
   MapPin,
   MapPinOff,
+  Radio,
+  RefreshCw,
   ShieldAlert,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -32,6 +34,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  flushOfflineLocationQueue,
+  getQueuedLocationCount,
+  stageOrQueueLocationPing,
+} from "@/lib/location-queue";
 import { trpc } from "@/lib/trpc/client";
 
 type AttendanceStatus = "PRESENT" | "LATE" | "HALF_DAY" | "ABSENT" | "LEAVE";
@@ -136,11 +143,30 @@ export default function AttendancePage() {
 function AttendanceContent({ session }: { session: AppSessionData }) {
   const canView = session.permissions.attendance?.canView === true;
   const canCreate = session.permissions.attendance?.canCreate === true;
+  const canStageLocation = session.permissions.location?.canCreate === true;
 
   const [selectedMonth, setSelectedMonth] = useState<string>(
     getCurrentMonthString,
   );
   const [capturingGps, setCapturingGps] = useState(false);
+
+  // Live-ping staging & offline queue state
+  const [queuedCount, setQueuedCount] = useState(0);
+  const [lastStagedAt, setLastStagedAt] = useState<string | null>(null);
+  const [lastStagedCoords, setLastStagedCoords] = useState<{
+    lat: number;
+    lng: number;
+    accuracy: number;
+  } | null>(null);
+  const [trackingRevoked, setTrackingRevoked] = useState(false);
+  const [stagingPing, setStagingPing] = useState(false);
+  const [syncingPings, setSyncingPings] = useState(false);
+
+  useEffect(() => {
+    void getQueuedLocationCount()
+      .then((count) => setQueuedCount(count))
+      .catch(() => undefined);
+  }, []);
 
   const utils = trpc.useUtils();
 
@@ -217,10 +243,96 @@ function AttendanceContent({ session }: { session: AppSessionData }) {
             }
           : undefined,
       );
+      await flushOfflineLocationQueue()
+        .then(async (res) => {
+          setQueuedCount(res.remainingCount);
+          if (res.flushedCount === 0) {
+            await fetch("/api/location/batch-sync", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({}),
+            }).catch(() => undefined);
+          }
+        })
+        .catch(() => undefined);
     } finally {
       setCapturingGps(false);
     }
   }, [checkOutMutation]);
+
+  const handleSendLivePing = useCallback(async () => {
+    setStagingPing(true);
+    try {
+      const coords = await capturePosition();
+      if (!coords) {
+        toast.error(
+          "Unable to capture browser location. Check location permissions.",
+        );
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const result = await stageOrQueueLocationPing({
+        lat: coords.lat,
+        lng: coords.lng,
+        accuracy: coords.accuracy,
+        recordedAt: nowIso,
+        source: "web",
+      });
+
+      const count = await getQueuedLocationCount().catch(() => queuedCount);
+      setQueuedCount(count);
+
+      if (result.status === "revoked") {
+        setTrackingRevoked(true);
+        toast.error("Location tracking has been revoked by an administrator.");
+      } else if (result.status === "staged") {
+        setTrackingRevoked(false);
+        setLastStagedAt(nowIso);
+        setLastStagedCoords(coords);
+        toast.success("Live GPS ping staged");
+      } else {
+        setTrackingRevoked(false);
+        setLastStagedAt(nowIso);
+        setLastStagedCoords(coords);
+        toast.info("Offline — GPS ping queued locally for sync");
+      }
+    } finally {
+      setStagingPing(false);
+    }
+  }, [queuedCount]);
+
+  const handleSyncStagedPoints = useCallback(async () => {
+    setSyncingPings(true);
+    try {
+      const res = await flushOfflineLocationQueue();
+      setQueuedCount(res.remainingCount);
+
+      if (res.flushedCount === 0) {
+        const apiRes = await fetch("/api/location/batch-sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        });
+        if (!apiRes.ok) {
+          toast.error("Failed to sync staged location points");
+          return;
+        }
+        const data = (await apiRes.json()) as { insertedCount?: number };
+        toast.success(
+          `Synced ${data.insertedCount ?? 0} staged point(s) to database`,
+        );
+      } else {
+        toast.success(
+          `Synced ${res.flushedCount} queued point(s) to database`,
+        );
+      }
+    } catch {
+      toast.error("Failed to sync staged location points");
+    } finally {
+      setSyncingPings(false);
+    }
+  }, []);
 
   const heroStatus = useMemo(() => {
     const rec = todayQuery.data?.record;
@@ -459,6 +571,87 @@ function AttendanceContent({ session }: { session: AppSessionData }) {
           </CardContent>
         ) : null}
       </Card>
+
+      {/* Live Field Location Telemetry & Batch-Sync Panel (when checked in) */}
+      {Boolean(todayRecord?.checkInAt) &&
+      !todayRecord?.checkOutAt &&
+      canStageLocation ? (
+        <Card className="border-border shadow-xs">
+          <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                  <Radio className="h-4 w-4 text-primary" aria-hidden="true" />
+                  Field Location Telemetry
+                </CardTitle>
+                {trackingRevoked ? (
+                  <Badge
+                    variant="outline"
+                    className="border-red-200 bg-red-100 text-red-800"
+                  >
+                    Tracking Revoked
+                  </Badge>
+                ) : queuedCount > 0 ? (
+                  <Badge
+                    variant="outline"
+                    className="border-amber-200 bg-amber-100 text-amber-800"
+                  >
+                    Offline Queue: {queuedCount}
+                  </Badge>
+                ) : (
+                  <Badge
+                    variant="outline"
+                    className="border-emerald-200 bg-emerald-100 text-emerald-800"
+                  >
+                    Staging Ready
+                  </Badge>
+                )}
+              </div>
+              <CardDescription className="text-xs">
+                {lastStagedAt && lastStagedCoords
+                  ? `Last staged at ${formatTime(lastStagedAt)} (${lastStagedCoords.lat.toFixed(4)}, ${lastStagedCoords.lng.toFixed(4)} ±${Math.round(lastStagedCoords.accuracy)}m)`
+                  : "Stage a browser GPS ping or flush queued points to verify live tracking."}
+              </CardDescription>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={stagingPing || syncingPings}
+                onClick={handleSendLivePing}
+                className="min-h-[44px] gap-2"
+              >
+                {stagingPing ? (
+                  <Loader2
+                    className="h-4 w-4 animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <MapPin className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>Send Live Ping</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={stagingPing || syncingPings}
+                onClick={handleSyncStagedPoints}
+                className="min-h-[44px] gap-2"
+              >
+                {syncingPings ? (
+                  <Loader2
+                    className="h-4 w-4 animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>Sync Staged Points</span>
+              </Button>
+            </div>
+          </CardHeader>
+        </Card>
+      ) : null}
 
       {/* Monthly History & Summary */}
       <Card>

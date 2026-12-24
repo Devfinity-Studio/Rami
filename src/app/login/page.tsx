@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { AlertCircle, Eye, EyeOff, Loader2, LockKeyhole } from "lucide-react";
 import { toast } from "sonner";
+import { BackgroundBeams } from "@/components/ui/background-beams";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -72,23 +74,30 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-8 pt-[calc(2rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))]">
-      <Card className="w-full max-w-[400px] border-border bg-card shadow-sm">
-        <CardHeader className="space-y-2 p-6 pb-4 md:p-8 md:pb-4">
-          <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <LockKeyhole className="h-4 w-4" aria-hidden="true" />
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-blue-50 via-indigo-50/70 to-violet-50 px-4 py-8 pt-[calc(2rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))]">
+      <BackgroundBeams className="opacity-35" />
+      <motion.div
+        initial={{ opacity: 0, y: 14, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.25, ease: "easeOut" }}
+        className="relative z-10 w-full max-w-[420px]"
+      >
+        <Card className="border-indigo-100 bg-card/95 shadow-xl backdrop-blur-md">
+          <CardHeader className="space-y-2 p-6 pb-4 md:p-8 md:pb-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-white shadow-sm">
+                <LockKeyhole className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <CardTitle className="text-[28px] leading-[1.2] font-bold tracking-tight">
+                  Sign In
+                </CardTitle>
+              </div>
             </div>
-            <div>
-              <CardTitle className="text-[28px] leading-[1.2] font-semibold tracking-tight">
-                Sign In
-              </CardTitle>
-            </div>
-          </div>
-          <CardDescription className="text-sm text-muted-foreground">
-            Rami Workforce, Fleet &amp; CRM Operations Platform
-          </CardDescription>
-        </CardHeader>
+            <CardDescription className="text-sm text-muted-foreground">
+              Rami Workforce, Fleet &amp; CRM Operations Platform
+            </CardDescription>
+          </CardHeader>
 
         <CardContent className="p-6 pt-2 md:p-8 md:pt-2">
           {errorMessage ? (
@@ -161,7 +170,7 @@ export default function LoginPage() {
             <Button
               type="submit"
               disabled={submitting}
-              className="min-h-[44px] w-full text-sm font-semibold"
+              className="min-h-[48px] w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-sm font-semibold shadow-sm hover:from-blue-700 hover:to-indigo-700"
             >
               {submitting ? (
                 <>
@@ -178,6 +187,7 @@ export default function LoginPage() {
           </form>
         </CardContent>
       </Card>
+      </motion.div>
     </main>
   );
 }

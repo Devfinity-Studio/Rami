@@ -563,13 +563,13 @@ function BillsContent({ session }: { session: AppSessionData }) {
 
       {/* Accounting KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
+        <Card className="border-emerald-100 bg-gradient-to-br from-white to-emerald-50/70 shadow-sm">
           <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5">
+            <CardDescription className="flex items-center gap-1.5 font-semibold text-emerald-700">
               <ArrowDownLeft className="h-4 w-4 text-emerald-600" />
               Receivable Due (Customers)
             </CardDescription>
-            <CardTitle className="text-2xl text-emerald-600">
+            <CardTitle className="text-2xl font-bold text-emerald-700">
               {fmtMinor(summary?.receivableDueMinor ?? 0)}
             </CardTitle>
           </CardHeader>
@@ -577,13 +577,13 @@ function BillsContent({ session }: { session: AppSessionData }) {
             Overdue: {fmtMinor(summary?.receivableOverdueMinor ?? 0)}
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-amber-100 bg-gradient-to-br from-white to-amber-50/70 shadow-sm">
           <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5">
+            <CardDescription className="flex items-center gap-1.5 font-semibold text-amber-700">
               <ArrowUpRight className="h-4 w-4 text-amber-600" />
               Payable Due (Vendors)
             </CardDescription>
-            <CardTitle className="text-2xl text-amber-600">
+            <CardTitle className="text-2xl font-bold text-amber-700">
               {fmtMinor(summary?.payableDueMinor ?? 0)}
             </CardTitle>
           </CardHeader>
@@ -591,13 +591,13 @@ function BillsContent({ session }: { session: AppSessionData }) {
             Overdue: {fmtMinor(summary?.payableOverdueMinor ?? 0)}
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-blue-100 bg-gradient-to-br from-white to-blue-50/70 shadow-sm">
           <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5">
-              <Banknote className="h-4 w-4 text-primary" />
+            <CardDescription className="flex items-center gap-1.5 font-semibold text-blue-700">
+              <Banknote className="h-4 w-4 text-blue-600" />
               Net Position (AR − AP)
             </CardDescription>
-            <CardTitle className="text-2xl">
+            <CardTitle className="text-2xl font-bold text-blue-950">
               {fmtMinor(summary?.netPositionMinor ?? 0)}
             </CardTitle>
           </CardHeader>
@@ -605,13 +605,13 @@ function BillsContent({ session }: { session: AppSessionData }) {
             Received: {fmtMinor(summary?.receivablePaidMinor ?? 0)}
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-violet-100 bg-gradient-to-br from-white to-violet-50/70 shadow-sm">
           <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5">
-              <Package className="h-4 w-4 text-primary" />
+            <CardDescription className="flex items-center gap-1.5 font-semibold text-violet-700">
+              <Package className="h-4 w-4 text-violet-600" />
               Materials Margin (Sold − Bought)
             </CardDescription>
-            <CardTitle className="text-2xl">
+            <CardTitle className="text-2xl font-bold text-violet-950">
               {fmtMinor(summary?.materialsNetMarginMinor ?? 0)}
             </CardTitle>
           </CardHeader>

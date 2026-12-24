@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useState } from "react";
+import { motion } from "motion/react";
 import {
   Activity,
   AlertTriangle,
@@ -319,11 +320,11 @@ export default function HomePage() {
                   <Button
                     asChild
                     variant="outline"
-                    className="min-h-[52px] justify-start gap-3 rounded-xl bg-card px-4 text-sm font-semibold"
+                    className="min-h-[56px] justify-start gap-3 rounded-xl border-blue-200 bg-gradient-to-br from-white to-blue-50/70 px-4 text-sm font-semibold transition-transform hover:-translate-y-0.5 hover:border-blue-300 active:scale-[0.98]"
                   >
                     <Link href="/admin/live-map">
                       <Briefcase
-                        className="h-5 w-5 shrink-0 text-primary"
+                        className="h-5 w-5 shrink-0 text-blue-600"
                         aria-hidden="true"
                       />
                       <span>Live Field View</span>
@@ -332,7 +333,7 @@ export default function HomePage() {
                   <Button
                     asChild
                     variant="outline"
-                    className="min-h-[52px] justify-start gap-3 rounded-xl bg-card px-4 text-sm font-semibold"
+                    className="min-h-[56px] justify-start gap-3 rounded-xl border-amber-200 bg-gradient-to-br from-white to-amber-50/70 px-4 text-sm font-semibold transition-transform hover:-translate-y-0.5 hover:border-amber-300 active:scale-[0.98]"
                   >
                     <Link href="/payroll">
                       <Truck
@@ -345,7 +346,7 @@ export default function HomePage() {
                   <Button
                     asChild
                     variant="outline"
-                    className="min-h-[52px] justify-start gap-3 rounded-xl bg-card px-4 text-sm font-semibold"
+                    className="min-h-[56px] justify-start gap-3 rounded-xl border-emerald-200 bg-gradient-to-br from-white to-emerald-50/70 px-4 text-sm font-semibold transition-transform hover:-translate-y-0.5 hover:border-emerald-300 active:scale-[0.98]"
                   >
                     <Link href="/reports">
                       <BarChart3
@@ -360,7 +361,7 @@ export default function HomePage() {
                 <>
                   <Button
                     asChild
-                    className="min-h-[52px] justify-start gap-3 rounded-xl px-4 text-sm font-semibold shadow-2xs"
+                    className="min-h-[56px] justify-start gap-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 text-sm font-semibold shadow-sm transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
                   >
                     <Link href="/attendance">
                       <Clock className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -370,11 +371,11 @@ export default function HomePage() {
                   <Button
                     asChild
                     variant="outline"
-                    className="min-h-[52px] justify-start gap-3 rounded-xl bg-card px-4 text-sm font-semibold"
+                    className="min-h-[56px] justify-start gap-3 rounded-xl border-blue-200 bg-gradient-to-br from-white to-blue-50/70 px-4 text-sm font-semibold transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
                   >
                     <Link href="/crm/leads">
                       <Briefcase
-                        className="h-5 w-5 shrink-0 text-primary"
+                        className="h-5 w-5 shrink-0 text-blue-600"
                         aria-hidden="true"
                       />
                       <span>My Leads</span>
@@ -383,7 +384,7 @@ export default function HomePage() {
                   <Button
                     asChild
                     variant="outline"
-                    className="min-h-[52px] justify-start gap-3 rounded-xl bg-card px-4 text-sm font-semibold"
+                    className="min-h-[56px] justify-start gap-3 rounded-xl border-emerald-200 bg-gradient-to-br from-white to-emerald-50/70 px-4 text-sm font-semibold transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
                   >
                     <Link href="/loans">
                       <BarChart3
@@ -404,7 +405,12 @@ export default function HomePage() {
                 />
                 <DocumentExpiryAlertsCard enabled={canViewDocuments} />
 
-                <Card className="border-border bg-card shadow-2xs">
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.22 }}
+                >
+                <Card className="border-indigo-100 bg-gradient-to-br from-white via-white to-indigo-50/40 shadow-sm">
                   <CardHeader className="space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -445,6 +451,7 @@ export default function HomePage() {
                     </div>
                   </CardContent>
                 </Card>
+                </motion.div>
               </div>
 
               <div className="lg:col-span-5">

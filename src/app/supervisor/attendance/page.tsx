@@ -331,33 +331,35 @@ function SupervisorAttendanceWorkspace({
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card>
+        <Card className="border-blue-100 bg-gradient-to-br from-white to-blue-50/70 shadow-sm">
           <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2 text-xs font-medium">
-              <Users className="h-4 w-4 text-primary" />
+            <CardDescription className="flex items-center gap-2 text-xs font-semibold text-blue-700">
+              <Users className="h-4 w-4 text-blue-600" />
               Linked Employees
             </CardDescription>
-            <CardTitle className="text-2xl">{employees.length}</CardTitle>
+            <CardTitle className="text-3xl font-bold text-blue-950">
+              {employees.length}
+            </CardTitle>
           </CardHeader>
         </Card>
-        <Card>
+        <Card className="border-emerald-100 bg-gradient-to-br from-white to-emerald-50/70 shadow-sm">
           <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2 text-xs font-medium">
+            <CardDescription className="flex items-center gap-2 text-xs font-semibold text-emerald-700">
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
               Marked Today
             </CardDescription>
-            <CardTitle className="text-2xl text-emerald-600">
+            <CardTitle className="text-3xl font-bold text-emerald-700">
               {markedCount}
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card>
+        <Card className="border-amber-100 bg-gradient-to-br from-white to-amber-50/70 shadow-sm">
           <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2 text-xs font-medium">
+            <CardDescription className="flex items-center gap-2 text-xs font-semibold text-amber-700">
               <Clock className="h-4 w-4 text-amber-600" />
               Pending
             </CardDescription>
-            <CardTitle className="text-2xl text-amber-600">
+            <CardTitle className="text-3xl font-bold text-amber-700">
               {Math.max(0, employees.length - markedCount)}
             </CardTitle>
           </CardHeader>
@@ -468,7 +470,7 @@ function SupervisorAttendanceWorkspace({
                       type="button"
                       onClick={() => openCaptureDialog(emp)}
                       variant={record ? "outline" : "default"}
-                      className="min-h-[44px] w-full gap-2"
+                      className="min-h-[48px] w-full gap-2 text-sm font-semibold"
                     >
                       <Camera className="h-4 w-4" />
                       {record ? "Retake Photo" : "Click Photo & Mark"}

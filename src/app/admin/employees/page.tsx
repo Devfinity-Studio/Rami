@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, type AppSessionData } from "@/components/layout/app-shell";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -53,6 +54,9 @@ interface EmployeeItem {
   employeeCode: string | null;
   fullName: string;
   email: string;
+  profilePhotoUrl: string | null;
+  phone: string | null;
+  workLocationType: string | null;
   roleId: string;
   supervisorId: string | null;
   roleName: string;
@@ -299,12 +303,43 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
                       return (
                         <TableRow key={emp.id}>
                           <TableCell className="font-medium">
-                            {emp.fullName}
-                            {isSelf && (
-                              <span className="ml-2 text-xs text-muted-foreground">
-                                (You)
-                              </span>
-                            )}
+                            <div className="flex items-center gap-3">
+                              <Avatar className="h-9 w-9 shrink-0 border">
+                                {emp.profilePhotoUrl && (
+                                  <AvatarImage
+                                    src={emp.profilePhotoUrl}
+                                    alt={emp.fullName}
+                                  />
+                                )}
+                                <AvatarFallback className="bg-indigo-100 text-xs font-semibold text-indigo-700">
+                                  {emp.fullName
+                                    .split(/\s+/)
+                                    .map((p) => p[0])
+                                    .join("")
+                                    .slice(0, 2)
+                                    .toUpperCase()}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div>
+                                <div className="flex items-center gap-1.5">
+                                  <span>{emp.fullName}</span>
+                                  {isSelf && (
+                                    <span className="text-xs text-muted-foreground">
+                                      (You)
+                                    </span>
+                                  )}
+                                </div>
+                                {emp.workLocationType && (
+                                  <span className="text-[11px] text-muted-foreground">
+                                    {emp.workLocationType === "REMOTE"
+                                      ? "Remote"
+                                      : emp.workLocationType === "HYBRID"
+                                        ? "Hybrid"
+                                        : "On-Site"}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
                           </TableCell>
                           <TableCell className="text-muted-foreground">
                             {emp.email}
@@ -398,23 +433,41 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
                     <Card key={emp.id}>
                       <CardContent className="space-y-3 p-4">
                         <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold">
-                              {emp.fullName}
-                              {isSelf && (
-                                <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                                  (You)
-                                </span>
+                          <div className="flex min-w-0 items-center gap-3">
+                            <Avatar className="h-10 w-10 shrink-0 border">
+                              {emp.profilePhotoUrl && (
+                                <AvatarImage
+                                  src={emp.profilePhotoUrl}
+                                  alt={emp.fullName}
+                                />
                               )}
-                            </p>
-                            <p className="truncate text-xs text-muted-foreground">
-                              {emp.email}
-                            </p>
-                            {emp.employeeCode && (
-                              <p className="mt-0.5 text-xs text-muted-foreground">
-                                Code: {emp.employeeCode}
+                              <AvatarFallback className="bg-indigo-100 text-xs font-semibold text-indigo-700">
+                                {emp.fullName
+                                  .split(/\s+/)
+                                  .map((p) => p[0])
+                                  .join("")
+                                  .slice(0, 2)
+                                  .toUpperCase()}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold">
+                                {emp.fullName}
+                                {isSelf && (
+                                  <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                                    (You)
+                                  </span>
+                                )}
                               </p>
-                            )}
+                              <p className="truncate text-xs text-muted-foreground">
+                                {emp.email}
+                              </p>
+                              {emp.employeeCode && (
+                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                  Code: {emp.employeeCode}
+                                </p>
+                              )}
+                            </div>
                           </div>
                           <Badge
                             variant={isSuspended ? "destructive" : "default"}

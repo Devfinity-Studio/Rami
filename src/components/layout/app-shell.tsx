@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { motion } from "motion/react";
 import {
   BarChart3,
   Briefcase,
@@ -26,6 +27,7 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,6 +38,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
   SelectContent,
@@ -347,72 +350,131 @@ export function AppShell({ title = "Rami Operations", children }: AppShellProps)
     );
   }
 
+const GROUP_DOT_COLORS: Record<NavItem["group"], string> = {
+  Core: "bg-blue-500",
+  "CRM & Fleet": "bg-emerald-500",
+  "Finance & Reports": "bg-amber-500",
+  Administration: "bg-violet-500",
+};
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0]?.slice(0, 2).toUpperCase() || "U";
+  return `${parts[0]?.[0] ?? ""}${parts[parts.length - 1]?.[0] ?? ""}`.toUpperCase();
+}
+
   return (
     <div className="flex min-h-screen bg-background text-foreground">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
+
       {/* Desktop Left Sidebar */}
-      <aside className="hidden w-[256px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:flex">
-        <div className="flex h-16 shrink-0 items-center gap-2.5 px-5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground shadow-2xs">
+      <aside className="hidden w-[264px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:flex">
+        <div className="flex h-16 shrink-0 items-center gap-3 px-5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-sm font-bold text-white shadow-sm">
             R
           </div>
           <div className="min-w-0">
-            <span className="block truncate text-base font-semibold tracking-tight text-sidebar-foreground">
+            <span className="block truncate text-base font-bold tracking-tight text-sidebar-foreground">
               Rami Ops
+            </span>
+            <span className="block truncate text-[11px] font-medium text-muted-foreground">
+              Operations Suite
             </span>
           </div>
         </div>
         <Separator />
 
-        <nav
-          aria-label="Primary navigation"
-          className="flex flex-1 flex-col gap-4 overflow-y-auto p-3"
-        >
-          {NAV_GROUPS.map((groupName) => {
-            const groupItems = visibleNavItems.filter(
-              (item) => item.group === groupName,
-            );
-            if (groupItems.length === 0) return null;
-            return (
-              <div key={groupName} className="space-y-1">
-                <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                  {groupName}
-                </p>
-                {groupItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = pathname === item.href;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
+        <ScrollArea className="flex-1">
+          <nav
+            aria-label="Primary navigation"
+            className="flex flex-col gap-4 p-3"
+          >
+            {NAV_GROUPS.map((groupName) => {
+              const groupItems = visibleNavItems.filter(
+                (item) => item.group === groupName,
+              );
+              if (groupItems.length === 0) return null;
+              return (
+                <div key={groupName} className="space-y-1">
+                  <p className="flex items-center gap-2 px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                    <span
                       className={cn(
-                        "flex min-h-[40px] items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
-                        active
-                          ? "bg-primary text-primary-foreground shadow-2xs"
-                          : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                        "h-1.5 w-1.5 rounded-full",
+                        GROUP_DOT_COLORS[groupName],
                       )}
-                    >
-                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span className="truncate">{item.label}</span>
-                    </Link>
-                  );
-                })}
-              </div>
-            );
-          })}
-        </nav>
+                      aria-hidden="true"
+                    />
+                    {groupName}
+                  </p>
+                  {groupItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = pathname === item.href;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "relative flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
+                          active
+                            ? "text-primary-foreground"
+                            : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                        )}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="sidebar-active-pill"
+                            transition={{
+                              type: "spring",
+                              stiffness: 380,
+                              damping: 32,
+                            }}
+                            className="absolute inset-0 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 shadow-sm"
+                          />
+                        )}
+                        <Icon
+                          className="relative z-10 h-4 w-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span className="relative z-10 truncate">
+                          {item.label}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </nav>
+        </ScrollArea>
 
         <Separator />
         <div className="p-3">
-          <div className="mb-2 rounded-md bg-card p-3 shadow-2xs">
-            <p className="truncate text-sm font-semibold text-foreground">
-              {session.user.fullName}
-            </p>
-            <p className="truncate text-xs text-muted-foreground">
-              {session.user.email}
-            </p>
-            <Badge variant="secondary" className="mt-2">
-              {session.user.roleName}
-            </Badge>
+          <div className="mb-2 flex items-center gap-3 rounded-xl border border-border/70 bg-gradient-to-br from-slate-50 to-indigo-50/60 p-3 shadow-2xs">
+            <Avatar className="h-9 w-9 shrink-0 border border-indigo-200">
+              <AvatarFallback className="bg-gradient-to-br from-blue-600 to-violet-600 text-xs font-bold text-white">
+                {getInitials(session.user.fullName)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-foreground">
+                {session.user.fullName}
+              </p>
+              <p className="truncate text-xs text-muted-foreground">
+                {session.user.email}
+              </p>
+              <Badge
+                variant="secondary"
+                className="mt-1.5 bg-indigo-100 text-indigo-800 hover:bg-indigo-100"
+              >
+                {session.user.roleName}
+              </Badge>
+            </div>
           </div>
           <Button
             type="button"
@@ -563,11 +625,12 @@ export function AppShell({ title = "Rami Operations", children }: AppShellProps)
                             <Link
                               key={item.href}
                               href={item.href}
+                              aria-current={active ? "page" : undefined}
                               onClick={() => setMobileMenuOpen(false)}
                               className={cn(
-                                "flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
+                                "flex min-h-[48px] items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors",
                                 active
-                                  ? "bg-primary text-primary-foreground"
+                                  ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm"
                                   : "text-foreground hover:bg-secondary",
                               )}
                             >
@@ -609,16 +672,25 @@ export function AppShell({ title = "Rami Operations", children }: AppShellProps)
         <OfflineSyncBanner />
 
         {/* Page Body */}
-        <main className="flex-1 p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:p-6 lg:p-8 lg:pb-8">
-          <div className="mx-auto w-full max-w-[1440px]">
+        <main
+          id="main-content"
+          className="flex-1 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:p-6 lg:p-8 lg:pb-8"
+        >
+          <motion.div
+            key={pathname}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            className="mx-auto w-full max-w-[1440px]"
+          >
             {typeof children === "function" ? children(session) : children}
-          </div>
+          </motion.div>
         </main>
 
         {/* Mobile Sticky Bottom Navigation Bar */}
         <nav
           aria-label="Mobile quick navigation"
-          className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-border bg-card/95 px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-sm md:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-border bg-card/95 px-1 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_-6px_rgba(15,23,42,0.08)] backdrop-blur-md md:hidden"
         >
           {[
             { label: "Overview", href: "/", icon: LayoutDashboard },
@@ -639,13 +711,20 @@ export function AppShell({ title = "Rami Operations", children }: AppShellProps)
               <Link
                 key={tab.href}
                 href={tab.href}
+                aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-[48px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-[11px] font-medium transition-colors",
+                  "relative flex min-h-[52px] min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-semibold transition-colors",
                   active
                     ? "text-primary"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
+                {active && (
+                  <motion.span
+                    layoutId="mobile-tab-indicator"
+                    className="absolute inset-x-2 top-0.5 h-1 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600"
+                  />
+                )}
                 <Icon className="h-5 w-5" aria-hidden="true" />
                 <span>{tab.label}</span>
               </Link>
@@ -653,8 +732,9 @@ export function AppShell({ title = "Rami Operations", children }: AppShellProps)
           })}
           <button
             type="button"
+            aria-label="Open more navigation"
             onClick={() => setMobileMenuOpen(true)}
-            className="flex min-h-[48px] min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+            className="flex min-h-[52px] min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-semibold text-muted-foreground hover:text-foreground"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
             <span>More</span>

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { computeBillOverdueState } from "@/server/lib/bills-calc";
+import {
+  computeBillOverdueState,
+  computeMaterialTotalMinor,
+  summarizeAccountingLedger,
+} from "@/server/lib/bills-calc";
 
 describe("bills-calc", () => {
   it("flags unpaid bills past the default 30-day limit as OVERDUE", () => {
@@ -49,5 +53,65 @@ describe("bills-calc", () => {
     expect(paid.daysOverdue).toBe(0);
     expect(paid.computedStatus).toBe("PAID");
     expect(paid.remainingMinor).toBe(0);
+  });
+
+  it("computes deterministic material totals including tax", () => {
+    expect(
+      computeMaterialTotalMinor({
+        quantity: 2.5,
+        unitPriceMinor: 4000,
+        taxMinor: 1800,
+      }),
+    ).toBe(11_800);
+  });
+
+  it("summarizes receivable, payable, and materials bought/sold ledger totals", () => {
+    const summary = summarizeAccountingLedger({
+      bills: [
+        {
+          billType: "RECEIVABLE",
+          amountMinor: 500_000,
+          paidAmountMinor: 200_000,
+          remainingMinor: 300_000,
+          isOverdue: true,
+          computedStatus: "OVERDUE",
+        },
+        {
+          billType: "PAYABLE",
+          amountMinor: 250_000,
+          paidAmountMinor: 50_000,
+          remainingMinor: 200_000,
+          isOverdue: false,
+          computedStatus: "PARTIAL",
+        },
+        {
+          billType: "PAYABLE",
+          amountMinor: 100_000,
+          paidAmountMinor: 0,
+          remainingMinor: 0,
+          isOverdue: false,
+          computedStatus: "VOID",
+        },
+      ],
+      materials: [
+        { transactionType: "BOUGHT", totalMinor: 180_000 },
+        { transactionType: "SOLD", totalMinor: 320_000 },
+      ],
+    });
+
+    expect(summary).toEqual({
+      receivableTotalMinor: 500_000,
+      receivablePaidMinor: 200_000,
+      receivableDueMinor: 300_000,
+      receivableOverdueMinor: 300_000,
+      payableTotalMinor: 250_000,
+      payablePaidMinor: 50_000,
+      payableDueMinor: 200_000,
+      payableOverdueMinor: 0,
+      netPositionMinor: 100_000,
+      materialsBoughtMinor: 180_000,
+      materialsSoldMinor: 320_000,
+      materialsNetMarginMinor: 140_000,
+    });
   });
 });

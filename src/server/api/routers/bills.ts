@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { loadOrDefaultSystemSettings } from "@/server/api/routers/settings";
 import { createTRPCRouter, permissionProcedure } from "@/server/api/trpc";
@@ -7,24 +7,44 @@ import { db, type Database } from "@/server/db";
 import {
   BILL_PAYMENT_METHODS,
   BILL_STATUSES,
+  BILL_TYPES,
+  MATERIAL_TRANSACTION_TYPES,
   billPayments,
   bills,
+  materialTransactions,
   users,
 } from "@/server/db/schema";
-import { computeBillOverdueState } from "@/server/lib/bills-calc";
+import {
+  computeBillOverdueState,
+  computeMaterialTotalMinor,
+  summarizeAccountingLedger,
+} from "@/server/lib/bills-calc";
 import { recordAuditEvent } from "@/server/services/audit";
+
+export const liveBillMaterialSchema = z.object({
+  materialName: z.string().trim().min(1).max(160),
+  skuOrHsn: z.string().trim().max(64).optional().nullable(),
+  unit: z.string().trim().min(1).max(32).default("PCS"),
+  quantity: z.number().positive(),
+  unitPriceMinor: z.number().int().nonnegative(),
+  taxMinor: z.number().int().nonnegative().default(0),
+});
 
 export const liveBillSyncItemSchema = z.object({
   externalBillId: z.string().trim().min(1).max(120),
+  billType: z.enum(BILL_TYPES).default("RECEIVABLE"),
   billNumber: z.string().trim().min(1).max(64),
   customerId: z.string().uuid().optional().nullable(),
   customerName: z.string().trim().min(1).max(160),
+  partyGstin: z.string().trim().max(32).optional().nullable(),
   amountMinor: z.number().int().positive(),
   paidAmountMinor: z.number().int().nonnegative().optional(),
   issuedAt: z.coerce.date(),
   dueAt: z.coerce.date().optional(),
   overdueLimitDays: z.number().int().min(1).max(365).optional().nullable(),
+  source: z.string().trim().min(1).max(40).default("LIVEKEEPING"),
   notes: z.string().trim().max(1000).optional(),
+  materials: z.array(liveBillMaterialSchema).optional(),
 });
 
 export async function syncLiveBillsBatch(
@@ -59,16 +79,18 @@ export async function syncLiveBillsBatch(
       .insert(bills)
       .values({
         externalBillId: item.externalBillId,
+        billType: item.billType,
         billNumber: item.billNumber,
         customerId: item.customerId ?? null,
         customerName: item.customerName,
+        partyGstin: item.partyGstin ?? null,
         amountMinor: item.amountMinor,
         paidAmountMinor: paidMinor,
         issuedAt: item.issuedAt,
         dueAt,
         overdueLimitDays: item.overdueLimitDays ?? null,
         status: evalState.computedStatus,
-        source: "LIVE_SYNC",
+        source: item.source,
         lastSyncedAt: now,
         notes: item.notes || null,
         createdById: params.actorId,
@@ -76,11 +98,14 @@ export async function syncLiveBillsBatch(
       .onConflictDoUpdate({
         target: bills.externalBillId,
         set: {
+          billType: item.billType,
           billNumber: item.billNumber,
           customerName: item.customerName,
+          partyGstin: item.partyGstin ?? null,
           amountMinor: item.amountMinor,
           dueAt,
           overdueLimitDays: item.overdueLimitDays ?? null,
+          source: item.source,
           lastSyncedAt: now,
           updatedAt: now,
         },
@@ -88,6 +113,40 @@ export async function syncLiveBillsBatch(
       .returning();
 
     if (upserted) {
+      if (item.materials && item.materials.length > 0) {
+        await database
+          .delete(materialTransactions)
+          .where(
+            and(
+              eq(materialTransactions.billId, upserted.id),
+              eq(materialTransactions.source, item.source),
+            ),
+          );
+
+        const txType = item.billType === "PAYABLE" ? "BOUGHT" : "SOLD";
+        await database.insert(materialTransactions).values(
+          item.materials.map((m) => ({
+            billId: upserted.id,
+            transactionType: txType as "BOUGHT" | "SOLD",
+            materialName: m.materialName,
+            skuOrHsn: m.skuOrHsn ?? null,
+            unit: m.unit,
+            quantity: m.quantity,
+            unitPriceMinor: m.unitPriceMinor,
+            taxMinor: m.taxMinor,
+            totalMinor: computeMaterialTotalMinor({
+              quantity: m.quantity,
+              unitPriceMinor: m.unitPriceMinor,
+              taxMinor: m.taxMinor,
+            }),
+            partyName: item.customerName,
+            source: item.source,
+            transactedAt: item.issuedAt,
+            notes: `Synced from ${item.source} (${item.billNumber})`,
+            createdById: params.actorId,
+          })),
+        );
+      }
       results.push(upserted);
     }
   }
@@ -114,6 +173,7 @@ export const billsRouter = createTRPCRouter({
     .input(
       z
         .object({
+          billType: z.enum(BILL_TYPES).optional(),
           status: z.enum(BILL_STATUSES).optional(),
           overdueOnly: z.boolean().default(false),
           search: z.string().trim().optional(),
@@ -146,6 +206,7 @@ export const billsRouter = createTRPCRouter({
 
       const q = input?.search?.toLowerCase();
       return enriched.filter((b) => {
+        if (input?.billType && b.billType !== input.billType) return false;
         if (input?.status && b.computedStatus !== input.status) return false;
         if (input?.overdueOnly && !b.isOverdue) return false;
         if (
@@ -194,9 +255,11 @@ export const billsRouter = createTRPCRouter({
   createBill: permissionProcedure("crm", "create")
     .input(
       z.object({
+        billType: z.enum(BILL_TYPES).default("RECEIVABLE"),
         billNumber: z.string().trim().min(1).max(64),
         customerId: z.string().uuid().optional(),
         customerName: z.string().trim().min(1).max(160),
+        partyGstin: z.string().trim().max(32).optional().nullable(),
         amountMinor: z.number().int().positive(),
         issuedAt: z.coerce.date().default(() => new Date()),
         overdueLimitDays: z.number().int().min(1).max(365).optional(),
@@ -213,9 +276,11 @@ export const billsRouter = createTRPCRouter({
       const [created] = await db
         .insert(bills)
         .values({
+          billType: input.billType,
           billNumber: input.billNumber,
           customerId: input.customerId ?? null,
           customerName: input.customerName,
+          partyGstin: input.partyGstin ?? null,
           amountMinor: input.amountMinor,
           paidAmountMinor: 0,
           issuedAt: input.issuedAt,
@@ -344,6 +409,7 @@ export const billsRouter = createTRPCRouter({
       .select({
         id: billPayments.id,
         billId: billPayments.billId,
+        billType: bills.billType,
         billNumber: bills.billNumber,
         customerName: bills.customerName,
         amountMinor: billPayments.amountMinor,
@@ -358,4 +424,165 @@ export const billsRouter = createTRPCRouter({
       .leftJoin(users, eq(billPayments.recordedById, users.id))
       .orderBy(desc(billPayments.receivedAt));
   }),
+
+  getAccountingSummary: permissionProcedure("crm", "view").query(async () => {
+    const [billRows, materialRows, settings] = await Promise.all([
+      db.select().from(bills),
+      db.select().from(materialTransactions),
+      loadOrDefaultSystemSettings(),
+    ]);
+
+    const now = new Date();
+    const evaluatedBills = billRows.map((b) => ({
+      billType: b.billType,
+      amountMinor: b.amountMinor,
+      paidAmountMinor: b.paidAmountMinor,
+      ...computeBillOverdueState({
+        amountMinor: b.amountMinor,
+        paidAmountMinor: b.paidAmountMinor,
+        issuedAt: b.issuedAt,
+        dueAt: b.dueAt,
+        overdueLimitDays: b.overdueLimitDays,
+        defaultLimitDays: settings.defaultBillOverdueDays,
+        status: b.status,
+        now,
+      }),
+    }));
+
+    return summarizeAccountingLedger({
+      bills: evaluatedBills,
+      materials: materialRows,
+    });
+  }),
+
+  listMaterials: permissionProcedure("crm", "view")
+    .input(
+      z
+        .object({
+          transactionType: z.enum(MATERIAL_TRANSACTION_TYPES).optional(),
+          search: z.string().trim().optional(),
+        })
+        .optional(),
+    )
+    .query(async ({ input }) => {
+      const rows = await db
+        .select({
+          id: materialTransactions.id,
+          billId: materialTransactions.billId,
+          billNumber: bills.billNumber,
+          transactionType: materialTransactions.transactionType,
+          materialName: materialTransactions.materialName,
+          skuOrHsn: materialTransactions.skuOrHsn,
+          unit: materialTransactions.unit,
+          quantity: materialTransactions.quantity,
+          unitPriceMinor: materialTransactions.unitPriceMinor,
+          taxMinor: materialTransactions.taxMinor,
+          totalMinor: materialTransactions.totalMinor,
+          partyName: materialTransactions.partyName,
+          source: materialTransactions.source,
+          transactedAt: materialTransactions.transactedAt,
+          notes: materialTransactions.notes,
+        })
+        .from(materialTransactions)
+        .leftJoin(bills, eq(materialTransactions.billId, bills.id))
+        .orderBy(desc(materialTransactions.transactedAt));
+
+      const q = input?.search?.toLowerCase();
+      return rows.filter((m) => {
+        if (
+          input?.transactionType &&
+          m.transactionType !== input.transactionType
+        ) {
+          return false;
+        }
+        if (
+          q &&
+          !m.materialName.toLowerCase().includes(q) &&
+          !m.partyName.toLowerCase().includes(q) &&
+          !(m.skuOrHsn?.toLowerCase().includes(q) ?? false)
+        ) {
+          return false;
+        }
+        return true;
+      });
+    }),
+
+  createMaterialTransaction: permissionProcedure("crm", "create")
+    .input(
+      z.object({
+        billId: z.string().uuid().optional().nullable(),
+        transactionType: z.enum(MATERIAL_TRANSACTION_TYPES),
+        materialName: z.string().trim().min(1).max(160),
+        skuOrHsn: z.string().trim().max(64).optional().nullable(),
+        unit: z.string().trim().min(1).max(32).default("PCS"),
+        quantity: z.number().positive(),
+        unitPriceMinor: z.number().int().nonnegative(),
+        taxMinor: z.number().int().nonnegative().default(0),
+        partyName: z.string().trim().min(1).max(160),
+        transactedAt: z.coerce.date().default(() => new Date()),
+        notes: z.string().trim().max(1000).optional().nullable(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const totalMinor = computeMaterialTotalMinor({
+        quantity: input.quantity,
+        unitPriceMinor: input.unitPriceMinor,
+        taxMinor: input.taxMinor,
+      });
+
+      const [created] = await db
+        .insert(materialTransactions)
+        .values({
+          billId: input.billId ?? null,
+          transactionType: input.transactionType,
+          materialName: input.materialName,
+          skuOrHsn: input.skuOrHsn ?? null,
+          unit: input.unit,
+          quantity: input.quantity,
+          unitPriceMinor: input.unitPriceMinor,
+          taxMinor: input.taxMinor,
+          totalMinor,
+          partyName: input.partyName,
+          source: "MANUAL",
+          transactedAt: input.transactedAt,
+          notes: input.notes ?? null,
+          createdById: ctx.user.id,
+        })
+        .returning();
+
+      if (!created) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to record material transaction.",
+        });
+      }
+
+      await recordAuditEvent({
+        actorId: ctx.user.id,
+        action: "MATERIAL_TRANSACTION_CREATED",
+        targetType: "material_transaction",
+        targetId: created.id,
+        summary: `Recorded ${created.transactionType} ${created.quantity} ${created.unit} of ${created.materialName}`,
+        metadata: { totalMinor, partyName: created.partyName },
+      });
+
+      return created;
+    }),
+
+  deleteMaterialTransaction: permissionProcedure("crm", "delete")
+    .input(z.object({ id: z.string().uuid() }))
+    .mutation(async ({ input }) => {
+      const [deleted] = await db
+        .delete(materialTransactions)
+        .where(eq(materialTransactions.id, input.id))
+        .returning({ id: materialTransactions.id });
+
+      if (!deleted) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Material transaction not found.",
+        });
+      }
+      return deleted;
+    }),
 });

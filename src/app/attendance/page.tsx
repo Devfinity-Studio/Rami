@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
@@ -150,6 +151,9 @@ export default function AttendancePage() {
 function AttendanceContent({ session }: { session: AppSessionData }) {
   const canView = session.permissions.attendance?.canView === true;
   const canCreate = session.permissions.attendance?.canCreate === true;
+  const isAdminScope =
+    session.permissions.attendance?.scope === "all" ||
+    session.user.isSystemRole;
   const canStageLocation = session.permissions.location?.canCreate === true;
 
   const [selectedMonth, setSelectedMonth] = useState<string>(
@@ -474,6 +478,27 @@ function AttendanceContent({ session }: { session: AppSessionData }) {
             administrator if you need access.
           </CardDescription>
         </CardHeader>
+      </Card>
+    );
+  }
+
+  if (isAdminScope) {
+    return (
+      <Card className="mx-auto max-w-xl">
+        <CardHeader>
+          <CardTitle className="text-lg font-semibold">
+            Team Attendance Management
+          </CardTitle>
+          <CardDescription>
+            Administrators view per-employee attendance, selfies, and office
+            geofences from Team Attendance rather than checking in personally.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild className="min-h-[44px]">
+            <Link href="/admin/attendance">Open Team Attendance</Link>
+          </Button>
+        </CardContent>
       </Card>
     );
   }

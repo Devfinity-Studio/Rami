@@ -87,7 +87,7 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
   group: "Core" | "CRM & Fleet" | "Finance & Reports" | "Administration";
   requiredModule?: RbacModule;
-  requiredScope?: "all";
+  requiredScope?: "all" | "own";
 }
 
 const NAV_GROUPS: Array<NavItem["group"]> = [
@@ -110,6 +110,7 @@ const NAV_ITEMS: NavItem[] = [
     icon: Clock,
     group: "Core",
     requiredModule: "attendance",
+    requiredScope: "own",
   },
   {
     label: "Team Attendance",
@@ -604,7 +605,14 @@ export function AppShell({ title = "Rami Operations", children }: AppShellProps)
         >
           {[
             { label: "Overview", href: "/", icon: LayoutDashboard },
-            { label: "Attendance", href: "/attendance", icon: Clock },
+            {
+              label: "Attendance",
+              href:
+                session.permissions.attendance?.scope === "all"
+                  ? "/admin/attendance"
+                  : "/attendance",
+              icon: Clock,
+            },
             { label: "Leads", href: "/crm/leads", icon: Briefcase },
             { label: "Fleet", href: "/fleet", icon: Truck },
           ].map((tab) => {

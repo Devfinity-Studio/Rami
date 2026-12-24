@@ -9,12 +9,12 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Authentication & Dynamic RBAC
 
-- [ ] **AUTH-01**: User can log in with email and password on both web and Capacitor mobile WebView (cookie + Bearer token fallback)
-- [ ] **AUTH-02**: User session persists across browser/app refresh and user can log out from any page
-- [ ] **AUTH-03**: Admin can create, edit, clone, and delete custom roles with granular per-module permissions (`view`, `create`, `edit`, `delete`, `export`, plus `own` vs `all` scope)
-- [ ] **AUTH-04**: Admin can create, edit, deactivate/suspend, and assign custom roles to employee accounts
-- [ ] **AUTH-05**: Server-side RBAC middleware (`requirePermission`) enforces role permissions on all API/tRPC endpoints and immediately invalidates Redis permission cache on role edits
-- [ ] **AUTH-06**: Audit log records role changes, permission edits, account suspensions, and sensitive overrides
+- [x] **AUTH-01**: User can log in with email and password on both web and Capacitor mobile WebView (cookie + Bearer token fallback)
+- [x] **AUTH-02**: User session persists across browser/app refresh and user can log out from any page
+- [x] **AUTH-03**: Admin can create, edit, clone, and delete custom roles with granular per-module permissions (`view`, `create`, `edit`, `delete`, `export`, plus `own` vs `all` scope)
+- [x] **AUTH-04**: Admin can create, edit, deactivate/suspend, and assign custom roles to employee accounts
+- [x] **AUTH-05**: Server-side RBAC middleware (`requirePermission`) enforces role permissions on all API/tRPC endpoints and immediately invalidates Redis permission cache on role edits
+- [x] **AUTH-06**: Audit log records role changes, permission edits, account suspensions, and sensitive overrides
 
 ### Attendance
 
@@ -80,8 +80,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [ ] **MOBL-01**: Capacitor iOS/Android shell wraps the hosted web app (`server.url` + `errorPath: "error.html"`), with native-feeling mobile navigation and two-step background location permission onboarding
 - [ ] **MOBL-02**: Mobile app handles offline network transitions gracefully (offline banner, IndexedDB location queue, auto-flush on reconnect)
-- [ ] **QUAL-01**: Every phase defines a Gravitas `contract.json` with acceptance criteria and executable validators (typecheck, lint, unit/integration tests, build)
-- [ ] **QUAL-02**: Core financial, odometer/fuel, RBAC, and location batch-sync logic is covered by automated Vitest test suites
+- [x] **QUAL-01**: Every phase defines a Gravitas `contract.json` with acceptance criteria and executable validators (typecheck, lint, unit/integration tests, build)
+- [x] **QUAL-02**: Core financial, odometer/fuel, RBAC, and location batch-sync logic is covered by automated Vitest test suites
 
 ## v2 Requirements
 
@@ -111,8 +111,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| AUTH-01..06 | Phase 1 | Pending |
-| QUAL-01..02 | Phase 1 | Pending |
+| AUTH-01..06 | Phase 1 | Complete |
+| QUAL-01..02 | Phase 1 | Complete |
 | DOCS-01..04 | Phase 2 | Pending |
 | ATTN-01..04 | Phase 3 | Pending |
 | LOC-02..06 | Phase 4 | Pending |

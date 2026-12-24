@@ -12,19 +12,17 @@ Admins and employees have a single, reliable source of truth for daily attendanc
 
 ### Validated
 
-(None yet — ship to validate)
+- ✓ **v1.0 Operations Platform (Phases 1–10)**: Auth & Dynamic RBAC, Employee Document Vault, Daily Attendance, `virat-crm` Live Location Pipeline, Capacitor 8 Mobile Shell, Lead & Customer CRM, Fleet/Mileage/Fuel Calculator, Loans & Percentage Shares Ledgers, Deterministic Payroll & PDF Payslips, and Cross-Module CSV/Excel/PDF Reports — shipped `v1.0` (2026-12-24).
+
+### Current Milestone: v1.1 — Production Hardening, Mobile Builds & E2E Verification
+
+**Goal:** Harden production security/auth, modularize large UI pages and Capacitor offline/release config, and add live DB/Redis integration + Playwright E2E coverage.
 
 ### Active
 
-- [ ] **Authentication & Dynamic RBAC**: Admin and employee accounts with admin-managed custom roles and granular per-module permissions (view, create, edit, delete, export), plus permission-gated UI/routes
-- [ ] **Attendance & Live Location Tracking**: Daily employee check-in/check-out (with timestamps and GPS), admin manual attendance/shift/leave marking, and `virat-crm`-style live location tracking (Capacitor background geolocation + browser fallback, Redis live telemetry + staging/batch-sync to Postgres, emergency revoke, and admin Live Field View map)
-- [ ] **Payroll, Loans & Percentage Shares**: Monthly salary calculation with automatic loan/advance EMI deductions, loan ledger tracking, percentage shares (on closed leads/deals/revenue and/or company/branch profit pool), and detailed payslip generation
-- [ ] **Vehicle Assignment, Mileage & Fuel Calculator**: Vehicle registry, employee-to-vehicle assignment logs, trip/daily starting and ending odometer mileage tracking, and automated fuel calculator (cost/km, km/liter efficiency, total fuel spend per vehicle/trip)
-- [ ] **Employee Document Vault**: Centralized employee document storage (IDs, contracts, licenses, etc.) with upload/preview/download and expiry tracking/alerts
-- [ ] **Lead & Customer Manager**: Lead pipeline (capture, assignment, status stages, follow-ups, conversion to customer) and Customer directory (profiles, history, linked documents, visit/deal links)
-- [ ] **Reports & Exports**: Filterable reports (by date range, employee, department/role) for Attendance, Salary/Payslips, Loans Ledger, Percentage Shares, and Vehicle Mileage & Fuel — exportable to PDF and CSV/Excel
-- [ ] **Capacitor Mobile Wrapper**: Native iOS/Android Capacitor shell wrapping the web app with native feel, background geolocation permissions, and offline-resilient location staging
-- [ ] **Gravitas Engineering Reliability**: Contract-driven verification (`contract.json`), executable test/typecheck/build validators, scoped changes, and evidence-backed completion gates across all phases
+- [ ] **Production Hardening & Auth Restoration**: Re-enable login enforcement in production (`DEMO_OPEN_ACCESS="false"`), reject default secrets/local storage in production, add login rate limiting, move GPS staging to Redis-only pipelines, and paginate list queries
+- [ ] **UI/UX Modularization & Capacitor Release Readiness**: Refactor monolithic pages into modular feature components, chunk offline GPS flushes, and enforce HTTPS release config for `cap sync`
+- [ ] **Live Integration & Playwright E2E Suite**: Add live Neon Postgres / Upstash Redis integration tests, Playwright E2E suite, and `favicon.ico` polish
 
 ### Out of Scope
 
@@ -73,4 +71,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-24 after initialization*
+*Last updated: 2026-12-24 after starting Milestone v1.1*

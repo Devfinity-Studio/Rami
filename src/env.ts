@@ -51,11 +51,13 @@ function loadEnv() {
     if (data.DATABASE_URL === DEV_DB_FALLBACK) {
       throw new Error("DATABASE_URL must be configured for production.");
     }
-    if (data.DEMO_OPEN_ACCESS === "true") {
-      throw new Error("DEMO_OPEN_ACCESS cannot be enabled in production.");
-    }
-    if (!data.S3_BUCKET || !data.S3_ACCESS_KEY_ID || !data.S3_SECRET_ACCESS_KEY) {
-      throw new Error("S3 object storage credentials are required in production.");
+    const hasBucket = Boolean(data.S3_BUCKET || data.NEON_STORAGE_BUCKET);
+    const hasAccessKey = Boolean(data.S3_ACCESS_KEY_ID || data.AWS_ACCESS_KEY_ID);
+    const hasSecretKey = Boolean(
+      data.S3_SECRET_ACCESS_KEY || data.AWS_SECRET_ACCESS_KEY,
+    );
+    if (!hasBucket || !hasAccessKey || !hasSecretKey) {
+      throw new Error("Object storage credentials are required in production.");
     }
   }
 

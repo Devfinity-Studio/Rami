@@ -193,10 +193,7 @@ export async function getAuthContext(
 ): Promise<AuthenticatedUserContext | null> {
   const token = extractAuthToken(source);
   if (!token) {
-    if (
-      env.NODE_ENV === "development" &&
-      env.DEMO_OPEN_ACCESS === "true"
-    ) {
+    if (env.DEMO_OPEN_ACCESS === "true") {
       return loadDemoUserContext(source);
     }
     return null;

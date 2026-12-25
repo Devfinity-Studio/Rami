@@ -7,7 +7,7 @@ import { db } from "@/server/db";
 import { roles } from "@/server/db/schema";
 
 export async function GET(req: Request) {
-  if (env.NODE_ENV !== "development" || env.DEMO_OPEN_ACCESS !== "true") {
+  if (env.DEMO_OPEN_ACCESS !== "true") {
     return NextResponse.json({ enabled: false, roles: [] });
   }
 
@@ -34,7 +34,7 @@ const switchSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  if (env.NODE_ENV !== "development" || env.DEMO_OPEN_ACCESS !== "true") {
+  if (env.DEMO_OPEN_ACCESS !== "true") {
     return NextResponse.json(
       { error: "Role switcher is only available in demo mode." },
       { status: 403 },

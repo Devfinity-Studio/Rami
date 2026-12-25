@@ -1,11 +1,14 @@
 import { TRPCError } from "@trpc/server";
-import { and, asc, desc, eq, ilike, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import type { RbacScope } from "@/server/auth/rbac";
+import { loadOrDefaultSystemSettings } from "@/server/api/routers/settings";
 import { createTRPCRouter, permissionProcedure } from "@/server/api/trpc";
 import { db } from "@/server/db";
 import {
   CRM_INTERACTION_TYPES,
+  billPayments,
+  bills,
   crmDeals,
   crmInteractions,
   crmPipelineStages,
@@ -14,6 +17,7 @@ import {
   leads,
   users,
 } from "@/server/db/schema";
+import { computeBillOverdueState } from "@/server/lib/bills-calc";
 import { recordAuditEvent } from "@/server/services/audit";
 import { accrueShareForWonDeal } from "@/server/api/routers/shares";
 
@@ -658,29 +662,102 @@ export const crmRouter = createTRPCRouter({
 
       assertCrmRecordScope(ctx.scope, ctx.user.id, customer);
 
-      const [interactions, deals, documents] = await Promise.all([
-        db
-          .select()
-          .from(crmInteractions)
-          .where(eq(crmInteractions.customerId, customer.id))
-          .orderBy(desc(crmInteractions.createdAt)),
-        db
-          .select()
-          .from(crmDeals)
-          .where(eq(crmDeals.customerId, customer.id))
-          .orderBy(desc(crmDeals.createdAt)),
-        db
-          .select()
-          .from(customerDocuments)
-          .where(eq(customerDocuments.customerId, customer.id))
-          .orderBy(desc(customerDocuments.createdAt)),
-      ]);
+      const [interactions, deals, documents, rawBills, settings] =
+        await Promise.all([
+          db
+            .select()
+            .from(crmInteractions)
+            .where(eq(crmInteractions.customerId, customer.id))
+            .orderBy(desc(crmInteractions.createdAt)),
+          db
+            .select()
+            .from(crmDeals)
+            .where(eq(crmDeals.customerId, customer.id))
+            .orderBy(desc(crmDeals.createdAt)),
+          db
+            .select()
+            .from(customerDocuments)
+            .where(eq(customerDocuments.customerId, customer.id))
+            .orderBy(desc(customerDocuments.createdAt)),
+          db
+            .select()
+            .from(bills)
+            .where(
+              customer.companyName
+                ? or(
+                    eq(bills.customerId, customer.id),
+                    ilike(bills.customerName, customer.companyName),
+                  )
+                : eq(bills.customerId, customer.id),
+            )
+            .orderBy(desc(bills.issuedAt)),
+          loadOrDefaultSystemSettings(),
+        ]);
+
+      const now = new Date();
+      const evaluatedBills = rawBills.map((b) => ({
+        ...b,
+        ...computeBillOverdueState({
+          amountMinor: b.amountMinor,
+          paidAmountMinor: b.paidAmountMinor,
+          issuedAt: b.issuedAt,
+          dueAt: b.dueAt,
+          overdueLimitDays: b.overdueLimitDays,
+          defaultLimitDays: settings.defaultBillOverdueDays,
+          status: b.status,
+          now,
+        }),
+      }));
+
+      const billIds = evaluatedBills.map((b) => b.id);
+      const payments =
+        billIds.length > 0
+          ? await db
+              .select({
+                id: billPayments.id,
+                billId: billPayments.billId,
+                amountMinor: billPayments.amountMinor,
+                paymentMethod: billPayments.paymentMethod,
+                referenceNumber: billPayments.referenceNumber,
+                receivedAt: billPayments.receivedAt,
+                notes: billPayments.notes,
+              })
+              .from(billPayments)
+              .where(inArray(billPayments.billId, billIds))
+              .orderBy(desc(billPayments.receivedAt))
+          : [];
+
+      let totalBilledMinor = 0;
+      let totalPaidMinor = 0;
+      let totalDueMinor = 0;
+      let overdueMinor = 0;
+      let overdueCount = 0;
+
+      for (const b of evaluatedBills) {
+        if (b.computedStatus === "VOID") continue;
+        totalBilledMinor += b.amountMinor;
+        totalPaidMinor += b.paidAmountMinor;
+        totalDueMinor += b.remainingMinor;
+        if (b.isOverdue) {
+          overdueMinor += b.remainingMinor;
+          overdueCount += 1;
+        }
+      }
 
       return {
         customer,
         interactions,
         deals,
         documents,
+        bills: evaluatedBills,
+        payments,
+        billingSummary: {
+          totalBilledMinor,
+          totalPaidMinor,
+          totalDueMinor,
+          overdueMinor,
+          overdueCount,
+        },
       };
     }),
 

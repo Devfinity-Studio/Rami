@@ -61,7 +61,7 @@ import type {
 } from "@/server/db/schema/bills";
 
 function fmtMinor(minor: number): string {
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
     minimumFractionDigits: 2,

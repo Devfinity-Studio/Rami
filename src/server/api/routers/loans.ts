@@ -80,7 +80,18 @@ export const loansRouter = createTRPCRouter({
         .where(eq(loanLedgerEntries.loanId, loan.id))
         .orderBy(asc(loanLedgerEntries.createdAt));
 
-      return { loan, entries };
+      const [employee] = await db
+        .select({
+          id: users.id,
+          fullName: users.fullName,
+          employeeCode: users.employeeCode,
+          email: users.email,
+        })
+        .from(users)
+        .where(eq(users.id, loan.employeeId))
+        .limit(1);
+
+      return { loan, employee: employee ?? null, entries };
     }),
 
   createLoan: permissionProcedure("loans", "create")

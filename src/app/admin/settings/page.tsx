@@ -41,8 +41,8 @@ function AdminSettingsContent({ session }: { session: AppSessionData }) {
   const utils = trpc.useUtils();
 
   const [companyName, setCompanyName] = useState("Rami Operations");
-  const [currencyCode, setCurrencyCode] = useState("USD");
-  const [currencySymbol, setCurrencySymbol] = useState("$");
+  const [currencyCode, setCurrencyCode] = useState("INR");
+  const [currencySymbol, setCurrencySymbol] = useState("₹");
   const [defaultPayType, setDefaultPayType] = useState<PayType>("MONTHLY");
   const [defaultStdDedMajor, setDefaultStdDedMajor] = useState("0");
   const [autoDeductLoans, setAutoDeductLoans] = useState(true);

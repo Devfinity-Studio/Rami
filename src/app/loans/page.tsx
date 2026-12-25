@@ -1,12 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
-  Banknote,
   Landmark,
   Loader2,
-  PauseCircle,
-  PlayCircle,
   Plus,
   ShieldAlert,
 } from "lucide-react";
@@ -38,13 +36,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import {
   Table,
   TableBody,
   TableCell,
@@ -57,9 +48,9 @@ import { trpc } from "@/lib/trpc/client";
 import type { LoanType } from "@/server/db/schema/finance";
 
 function formatCurrencyMinor(minor: number): string {
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat("en-IN", {
     style: "currency",
-    currency: "USD",
+    currency: "INR",
     minimumFractionDigits: 2,
   }).format(minor / 100);
 }
@@ -82,11 +73,9 @@ function LoansContent({ session }: { session: AppSessionData }) {
   const loansPerm = session.permissions.loans;
   const canView = loansPerm?.canView ?? false;
   const canCreate = loansPerm?.canCreate ?? false;
-  const canEdit = loansPerm?.canEdit ?? false;
   const isAllScope = loansPerm?.scope === "all";
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [selectedLoanId, setSelectedLoanId] = useState<string | null>(null);
 
   // Issue loan state
   const [employeeId, setEmployeeId] = useState(session.user.id);
@@ -98,30 +87,17 @@ function LoansContent({ session }: { session: AppSessionData }) {
   );
   const [notes, setNotes] = useState("");
 
-  // Schedule adjustment & manual repayment state
-  const [adjustEmiMajor, setAdjustEmiMajor] = useState("");
-  const [adjustReason, setAdjustReason] = useState("");
-  const [repayMajor, setRepayMajor] = useState("");
-  const [repayReason, setRepayReason] = useState("");
-
   const utils = trpc.useUtils();
 
   const loansQuery = trpc.loans.listLoans.useQuery(undefined, {
     enabled: canView,
   });
-  const ledgerQuery = trpc.loans.getLoanLedger.useQuery(
-    { loanId: selectedLoanId ?? "" },
-    { enabled: canView && Boolean(selectedLoanId) },
-  );
   const employeesQuery = trpc.employees.list.useQuery(undefined, {
     enabled: canView && isAllScope && session.permissions.admin_rbac.canView,
   });
 
   const invalidateLoans = () => {
     void utils.loans.listLoans.invalidate();
-    if (selectedLoanId) {
-      void utils.loans.getLoanLedger.invalidate({ loanId: selectedLoanId });
-    }
   };
 
   const createLoanMutation = trpc.loans.createLoan.useMutation({
@@ -131,26 +107,6 @@ function LoansContent({ session }: { session: AppSessionData }) {
       setPrincipalMajor("");
       setEmiMajor("");
       setNotes("");
-      invalidateLoans();
-    },
-    onError: (err) => toast.error(err.message),
-  });
-
-  const adjustMutation = trpc.loans.adjustLoanSchedule.useMutation({
-    onSuccess: () => {
-      toast.success("Loan schedule updated");
-      setAdjustEmiMajor("");
-      setAdjustReason("");
-      invalidateLoans();
-    },
-    onError: (err) => toast.error(err.message),
-  });
-
-  const repayMutation = trpc.loans.recordManualRepayment.useMutation({
-    onSuccess: () => {
-      toast.success("Manual repayment recorded");
-      setRepayMajor("");
-      setRepayReason("");
       invalidateLoans();
     },
     onError: (err) => toast.error(err.message),
@@ -308,12 +264,12 @@ function LoansContent({ session }: { session: AppSessionData }) {
                   </TableCell>
                   <TableCell className="text-right">
                     <Button
+                      asChild
                       variant="outline"
                       size="sm"
                       className="min-h-[44px]"
-                      onClick={() => setSelectedLoanId(loan.id)}
                     >
-                      View Ledger
+                      <Link href={`/loans/${loan.id}`}>View Details</Link>
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -444,183 +400,6 @@ function LoansContent({ session }: { session: AppSessionData }) {
           </form>
         </DialogContent>
       </Dialog>
-
-      {/* Loan Ledger Sheet */}
-      <Sheet
-        open={Boolean(selectedLoanId)}
-        onOpenChange={(open) => !open && setSelectedLoanId(null)}
-      >
-        <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
-          {ledgerQuery.isLoading ? (
-            <div className="flex items-center justify-center py-12 text-muted-foreground">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              Loading ledger...
-            </div>
-          ) : ledgerQuery.data ? (
-            <>
-              <SheetHeader>
-                <SheetTitle>
-                  {ledgerQuery.data.loan.loanType} Ledger
-                </SheetTitle>
-                <SheetDescription>
-                  Remaining:{" "}
-                  {formatCurrencyMinor(
-                    ledgerQuery.data.loan.remainingBalanceMinor,
-                  )}{" "}
-                  · EMI:{" "}
-                  {formatCurrencyMinor(ledgerQuery.data.loan.scheduledEmiMinor)}{" "}
-                  · Status: {ledgerQuery.data.loan.status}
-                </SheetDescription>
-              </SheetHeader>
-
-              <div className="mt-6 space-y-6">
-                {canEdit &&
-                  isAllScope &&
-                  ledgerQuery.data.loan.status !== "PAID_OFF" && (
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <form
-                        className="space-y-3 rounded-lg border p-3"
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          const nextEmi = adjustEmiMajor.trim()
-                            ? parseMajorToMinor(adjustEmiMajor)
-                            : undefined;
-                          if (adjustEmiMajor.trim() && !nextEmi) {
-                            toast.error("Invalid EMI amount.");
-                            return;
-                          }
-                          adjustMutation.mutate({
-                            loanId: ledgerQuery.data.loan.id,
-                            status:
-                              ledgerQuery.data.loan.status === "PAUSED"
-                                ? "ACTIVE"
-                                : "PAUSED",
-                            scheduledEmiMinor: nextEmi ?? undefined,
-                            reason: adjustReason.trim(),
-                          });
-                        }}
-                      >
-                        <h4 className="text-sm font-semibold">
-                          Pause / Adjust EMI
-                        </h4>
-                        <Input
-                          type="number"
-                          min="0.01"
-                          step="0.01"
-                          placeholder="New EMI (optional)"
-                          value={adjustEmiMajor}
-                          onChange={(e) => setAdjustEmiMajor(e.target.value)}
-                          className="min-h-[44px]"
-                        />
-                        <Input
-                          required
-                          minLength={3}
-                          placeholder="Audit reason *"
-                          value={adjustReason}
-                          onChange={(e) => setAdjustReason(e.target.value)}
-                          className="min-h-[44px]"
-                        />
-                        <Button
-                          type="submit"
-                          variant="outline"
-                          className="min-h-[44px] w-full"
-                          disabled={adjustMutation.isPending}
-                        >
-                          {ledgerQuery.data.loan.status === "PAUSED" ? (
-                            <PlayCircle className="mr-2 h-4 w-4" />
-                          ) : (
-                            <PauseCircle className="mr-2 h-4 w-4" />
-                          )}
-                          {ledgerQuery.data.loan.status === "PAUSED"
-                            ? "Resume & Save"
-                            : "Pause & Save"}
-                        </Button>
-                      </form>
-
-                      <form
-                        className="space-y-3 rounded-lg border p-3"
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          const amountMinor = parseMajorToMinor(repayMajor);
-                          if (!amountMinor) {
-                            toast.error("Invalid repayment amount.");
-                            return;
-                          }
-                          repayMutation.mutate({
-                            loanId: ledgerQuery.data.loan.id,
-                            amountMinor,
-                            reason: repayReason.trim(),
-                          });
-                        }}
-                      >
-                        <h4 className="text-sm font-semibold">
-                          Manual Repayment
-                        </h4>
-                        <Input
-                          type="number"
-                          required
-                          min="0.01"
-                          step="0.01"
-                          placeholder="Amount *"
-                          value={repayMajor}
-                          onChange={(e) => setRepayMajor(e.target.value)}
-                          className="min-h-[44px]"
-                        />
-                        <Input
-                          required
-                          minLength={3}
-                          placeholder="Receipt / reason *"
-                          value={repayReason}
-                          onChange={(e) => setRepayReason(e.target.value)}
-                          className="min-h-[44px]"
-                        />
-                        <Button
-                          type="submit"
-                          className="min-h-[44px] w-full"
-                          disabled={repayMutation.isPending}
-                        >
-                          <Banknote className="mr-2 h-4 w-4" />
-                          Record Repayment
-                        </Button>
-                      </form>
-                    </div>
-                  )}
-
-                <div className="space-y-2">
-                  <h4 className="text-sm font-semibold">Transaction Ledger</h4>
-                  {ledgerQuery.data.entries.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="flex items-center justify-between rounded-md border p-3 text-sm"
-                    >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <Badge variant="secondary">{entry.entryType}</Badge>
-                          <span className="text-xs text-muted-foreground">
-                            {new Date(entry.createdAt).toLocaleString()}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-muted-foreground">
-                          {entry.reason}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <div className="font-semibold">
-                          {entry.amountMinor >= 0 ? "+" : ""}
-                          {formatCurrencyMinor(entry.amountMinor)}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          Bal: {formatCurrencyMinor(entry.balanceAfterMinor)}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </>
-          ) : null}
-        </SheetContent>
-      </Sheet>
     </div>
   );
 }

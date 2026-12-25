@@ -20,7 +20,7 @@ export interface PayslipPdfInput {
 }
 
 function fmt(minor: number): string {
-  return `$${(minor / 100).toFixed(2)}`;
+  return `INR ${(minor / 100).toFixed(2)}`;
 }
 
 export async function downloadPayslipPdf(payslip: PayslipPdfInput) {

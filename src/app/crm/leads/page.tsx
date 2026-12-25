@@ -55,9 +55,9 @@ import { trpc } from "@/lib/trpc/client";
 import type { CrmInteractionType } from "@/server/db/schema/crm";
 
 function formatCurrencyMinor(minor: number): string {
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat("en-IN", {
     style: "currency",
-    currency: "USD",
+    currency: "INR",
     minimumFractionDigits: 2,
   }).format(minor / 100);
 }

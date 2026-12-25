@@ -58,9 +58,9 @@ import type {
 } from "@/server/db/schema/fleet";
 
 function formatCurrencyMinor(minor: number): string {
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat("en-IN", {
     style: "currency",
-    currency: "USD",
+    currency: "INR",
     minimumFractionDigits: 2,
   }).format(minor / 100);
 }

@@ -16,8 +16,8 @@ import { recordAuditEvent } from "@/server/services/audit";
 
 export const DEFAULT_SYSTEM_SETTINGS = {
   companyName: "Rami Operations",
-  currencyCode: "USD",
-  currencySymbol: "$",
+  currencyCode: "INR",
+  currencySymbol: "₹",
   defaultPayType: "MONTHLY" as const,
   defaultStandardDeductionMinor: 0,
   autoDeductLoansInPayroll: true,

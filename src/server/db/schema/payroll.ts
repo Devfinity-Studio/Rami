@@ -157,10 +157,10 @@ export const systemSettings = pgTable("system_settings", {
     .default("Rami Operations"),
   currencyCode: varchar("currency_code", { length: 8 })
     .notNull()
-    .default("USD"),
+    .default("INR"),
   currencySymbol: varchar("currency_symbol", { length: 8 })
     .notNull()
-    .default("$"),
+    .default("₹"),
   defaultPayType: payTypeEnum("default_pay_type").notNull().default("MONTHLY"),
   defaultStandardDeductionMinor: bigint("default_standard_deduction_minor", {
     mode: "number",

@@ -874,6 +874,15 @@ async function seed() {
       defaultBillOverdueDays: 30,
       updatedById: adminUser?.id ?? null,
     });
+  } else if (existingSettings[0] && existingSettings[0].currencyCode !== "INR") {
+    await db
+      .update(systemSettings)
+      .set({
+        currencyCode: "INR",
+        currencySymbol: "₹",
+        updatedAt: now,
+      })
+      .where(eq(systemSettings.id, existingSettings[0].id));
   }
 
   const currentPeriod = todayStr.slice(0, 7);
@@ -891,45 +900,180 @@ async function seed() {
   }
 
   const existingLoans = await db.select().from(employeeLoans);
-  if (existingLoans.length === 0) {
-    const [activeLoan] = await db
+  const ensureSeedLoan = async (loanSeed: {
+    employeeId: string;
+    loanType: "LOAN" | "ADVANCE";
+    principalMinor: number;
+    scheduledEmiMinor: number;
+    remainingBalanceMinor: number;
+    startPeriod: string;
+    status: "ACTIVE" | "PAUSED" | "PAID_OFF" | "CANCELLED";
+    notes: string;
+    entries: Array<{
+      entryType: "DISBURSEMENT" | "PAYROLL_EMI" | "MANUAL_REPAYMENT" | "ADJUSTMENT";
+      amountMinor: number;
+      balanceAfterMinor: number;
+      reason: string;
+    }>;
+  }) => {
+    const alreadyExists = existingLoans.some(
+      (l) => l.employeeId === loanSeed.employeeId && l.notes === loanSeed.notes,
+    );
+    if (alreadyExists) return;
+
+    const [createdLoan] = await db
       .insert(employeeLoans)
       .values({
-        employeeId: empAarav.id,
+        employeeId: loanSeed.employeeId,
         issuedById: adminUser?.id ?? null,
-        loanType: "LOAN",
-        principalMinor: 3_000_000,
-        scheduledEmiMinor: 500_000,
-        remainingBalanceMinor: 2_000_000,
-        startPeriod: currentPeriod,
-        status: "ACTIVE",
-        notes: "Two-wheeler & relocation loan (EMI auto-deducted)",
+        loanType: loanSeed.loanType,
+        principalMinor: loanSeed.principalMinor,
+        scheduledEmiMinor: loanSeed.scheduledEmiMinor,
+        remainingBalanceMinor: loanSeed.remainingBalanceMinor,
+        startPeriod: loanSeed.startPeriod,
+        status: loanSeed.status,
+        notes: loanSeed.notes,
       })
       .returning();
 
-    if (activeLoan) {
-      await db.insert(loanLedgerEntries).values({
-        loanId: activeLoan.id,
-        actorId: adminUser?.id ?? null,
+    if (createdLoan) {
+      for (const entry of loanSeed.entries) {
+        await db.insert(loanLedgerEntries).values({
+          loanId: createdLoan.id,
+          actorId: adminUser?.id ?? null,
+          entryType: entry.entryType,
+          amountMinor: entry.amountMinor,
+          balanceAfterMinor: entry.balanceAfterMinor,
+          reason: entry.reason,
+        });
+      }
+    }
+  };
+
+  await ensureSeedLoan({
+    employeeId: empAarav.id,
+    loanType: "LOAN",
+    principalMinor: 3_000_000,
+    scheduledEmiMinor: 500_000,
+    remainingBalanceMinor: 2_000_000,
+    startPeriod: currentPeriod,
+    status: "ACTIVE",
+    notes: "Two-wheeler & relocation loan (EMI auto-deducted)",
+    entries: [
+      {
         entryType: "DISBURSEMENT",
         amountMinor: 3_000_000,
         balanceAfterMinor: 3_000_000,
         reason: "Initial loan disbursement",
-      });
-    }
+      },
+      {
+        entryType: "MANUAL_REPAYMENT",
+        amountMinor: 1_000_000,
+        balanceAfterMinor: 2_000_000,
+        reason: "Initial NEFT installment received",
+      },
+    ],
+  });
 
-    await db.insert(employeeLoans).values({
-      employeeId: empVikram.id,
-      issuedById: adminUser?.id ?? null,
-      loanType: "ADVANCE",
-      principalMinor: 1_000_000,
-      scheduledEmiMinor: 500_000,
-      remainingBalanceMinor: 0,
-      startPeriod: currentPeriod,
-      status: "PAID_OFF",
-      notes: "Festival salary advance (fully repaid)",
-    });
-  }
+  await ensureSeedLoan({
+    employeeId: empNeha.id,
+    loanType: "LOAN",
+    principalMinor: 2_500_000,
+    scheduledEmiMinor: 500_000,
+    remainingBalanceMinor: 2_500_000,
+    startPeriod: currentPeriod,
+    status: "ACTIVE",
+    notes: "Not paid yet — freshly disbursed equipment loan",
+    entries: [
+      {
+        entryType: "DISBURSEMENT",
+        amountMinor: 2_500_000,
+        balanceAfterMinor: 2_500_000,
+        reason: "Disbursed via bank transfer",
+      },
+    ],
+  });
+
+  await ensureSeedLoan({
+    employeeId: empKabir.id,
+    loanType: "LOAN",
+    principalMinor: 4_000_000,
+    scheduledEmiMinor: 800_000,
+    remainingBalanceMinor: 4_000_000,
+    startPeriod: "2026-10",
+    status: "ACTIVE",
+    notes: "Overdue — 2 EMI installments pending from 2026-10",
+    entries: [
+      {
+        entryType: "DISBURSEMENT",
+        amountMinor: 4_000_000,
+        balanceAfterMinor: 4_000_000,
+        reason: "Emergency personal loan disbursed",
+      },
+    ],
+  });
+
+  await ensureSeedLoan({
+    employeeId: supPriya.id,
+    loanType: "ADVANCE",
+    principalMinor: 5_000_000,
+    scheduledEmiMinor: 1_000_000,
+    remainingBalanceMinor: 2_500_000,
+    startPeriod: "2026-10",
+    status: "ACTIVE",
+    notes: "Half paid — 50% settled via EMI & UPI",
+    entries: [
+      {
+        entryType: "DISBURSEMENT",
+        amountMinor: 5_000_000,
+        balanceAfterMinor: 5_000_000,
+        reason: "Salary advance disbursed",
+      },
+      {
+        entryType: "PAYROLL_EMI",
+        amountMinor: 1_000_000,
+        balanceAfterMinor: 4_000_000,
+        reason: "Payroll EMI deduction",
+      },
+      {
+        entryType: "MANUAL_REPAYMENT",
+        amountMinor: 1_500_000,
+        balanceAfterMinor: 2_500_000,
+        reason: "UPI transfer UTR-998124",
+      },
+    ],
+  });
+
+  await ensureSeedLoan({
+    employeeId: empVikram.id,
+    loanType: "ADVANCE",
+    principalMinor: 1_000_000,
+    scheduledEmiMinor: 500_000,
+    remainingBalanceMinor: 0,
+    startPeriod: "2026-10",
+    status: "PAID_OFF",
+    notes: "Full paid — Festival salary advance (settled)",
+    entries: [
+      {
+        entryType: "DISBURSEMENT",
+        amountMinor: 1_000_000,
+        balanceAfterMinor: 1_000_000,
+        reason: "Festival advance disbursed",
+      },
+      {
+        entryType: "PAYROLL_EMI",
+        amountMinor: 500_000,
+        balanceAfterMinor: 500_000,
+        reason: "Payroll EMI deduction",
+      },
+      {
+        entryType: "MANUAL_REPAYMENT",
+        amountMinor: 500_000,
+        balanceAfterMinor: 0,
+        reason: "Final settlement received",
+      },
+    ],
+  });
 
   const existingRules = await db.select().from(shareRules);
   if (existingRules.length === 0) {

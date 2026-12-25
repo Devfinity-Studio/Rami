@@ -14,7 +14,10 @@ import {
   shareLedger,
   users,
 } from "@/server/db/schema";
-import { computeEmployeePayroll } from "@/server/lib/payroll-calc";
+import {
+  computeComplianceAlerts,
+  computeEmployeePayroll,
+} from "@/server/lib/payroll-calc";
 import { loadOrDefaultSystemSettings } from "@/server/api/routers/settings";
 import { recordAuditEvent } from "@/server/services/audit";
 
@@ -46,6 +49,10 @@ async function buildPayrollPreviewData(period: string, database: Database = db) 
       payType: salaryStructures.payType,
       baseAmountMinor: salaryStructures.baseAmountMinor,
       standardDeductionMinor: salaryStructures.standardDeductionMinor,
+      pfEnabled: salaryStructures.pfEnabled,
+      pfAmountMinor: salaryStructures.pfAmountMinor,
+      esiEnabled: salaryStructures.esiEnabled,
+      esiAmountMinor: salaryStructures.esiAmountMinor,
     })
     .from(salaryStructures)
     .innerJoin(users, eq(salaryStructures.employeeId, users.id))
@@ -120,6 +127,10 @@ async function buildPayrollPreviewData(period: string, database: Database = db) 
       payType: st.payType,
       baseAmountMinor: st.baseAmountMinor,
       standardDeductionMinor: st.standardDeductionMinor,
+      pfEnabled: st.pfEnabled,
+      pfAmountMinor: st.pfAmountMinor,
+      esiEnabled: st.esiEnabled,
+      esiAmountMinor: st.esiAmountMinor,
       workedDays,
       absentDays,
       workingDaysInPeriod,
@@ -142,6 +153,10 @@ export const payrollRouter = createTRPCRouter({
           payType: salaryStructures.payType,
           baseAmountMinor: salaryStructures.baseAmountMinor,
           standardDeductionMinor: salaryStructures.standardDeductionMinor,
+          pfEnabled: salaryStructures.pfEnabled,
+          pfAmountMinor: salaryStructures.pfAmountMinor,
+          esiEnabled: salaryStructures.esiEnabled,
+          esiAmountMinor: salaryStructures.esiAmountMinor,
           updatedAt: salaryStructures.updatedAt,
         })
         .from(salaryStructures)
@@ -162,6 +177,10 @@ export const payrollRouter = createTRPCRouter({
         payType: z.enum(PAY_TYPES).default("MONTHLY"),
         baseAmountMinor: z.number().int().nonnegative(),
         standardDeductionMinor: z.number().int().nonnegative().default(0),
+        pfEnabled: z.boolean().default(false),
+        pfAmountMinor: z.number().int().nonnegative().default(0),
+        esiEnabled: z.boolean().default(false),
+        esiAmountMinor: z.number().int().nonnegative().default(0),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -186,6 +205,10 @@ export const payrollRouter = createTRPCRouter({
             payType: input.payType,
             baseAmountMinor: input.baseAmountMinor,
             standardDeductionMinor: input.standardDeductionMinor,
+            pfEnabled: input.pfEnabled,
+            pfAmountMinor: input.pfEnabled ? input.pfAmountMinor : 0,
+            esiEnabled: input.esiEnabled,
+            esiAmountMinor: input.esiEnabled ? input.esiAmountMinor : 0,
             updatedById: ctx.user.id,
             updatedAt: new Date(),
           })
@@ -200,6 +223,10 @@ export const payrollRouter = createTRPCRouter({
             payType: input.payType,
             baseAmountMinor: input.baseAmountMinor,
             standardDeductionMinor: input.standardDeductionMinor,
+            pfEnabled: input.pfEnabled,
+            pfAmountMinor: input.pfEnabled ? input.pfAmountMinor : 0,
+            esiEnabled: input.esiEnabled,
+            esiAmountMinor: input.esiEnabled ? input.esiAmountMinor : 0,
             updatedById: ctx.user.id,
           })
           .returning();
@@ -225,6 +252,28 @@ export const payrollRouter = createTRPCRouter({
 
   listRuns: permissionProcedure("payroll", "view").query(async () => {
     return db.select().from(payrollRuns).orderBy(desc(payrollRuns.period));
+  }),
+
+  getComplianceAlerts: permissionProcedure("payroll", "view").query(async () => {
+    const [settings, structures] = await Promise.all([
+      loadOrDefaultSystemSettings(),
+      db
+        .select({
+          pfEnabled: salaryStructures.pfEnabled,
+          esiEnabled: salaryStructures.esiEnabled,
+        })
+        .from(salaryStructures),
+    ]);
+
+    const pfEnrolledCount = structures.filter((s) => s.pfEnabled).length;
+    const esiEnrolledCount = structures.filter((s) => s.esiEnabled).length;
+
+    return computeComplianceAlerts({
+      salaryPayoutDay: settings.salaryPayoutDay,
+      pfEsiDueDay: settings.pfEsiDueDay,
+      pfEnrolledCount,
+      esiEnrolledCount,
+    });
   }),
 
   previewRun: permissionProcedure("payroll", "view")
@@ -328,6 +377,8 @@ export const payrollRouter = createTRPCRouter({
               basePayMinor: item.baseSalaryMinor,
               sharesMinor: item.sharesMinor,
               standardDeductionMinor: item.standardDeductionMinor,
+              pfDeductionMinor: item.pfDeductionMinor,
+              esiDeductionMinor: item.esiDeductionMinor,
               loanDeductions: item.loanDeductions,
               shareEntryIds: item.shareEntryIds,
             },

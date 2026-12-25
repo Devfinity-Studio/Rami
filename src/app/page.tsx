@@ -268,6 +268,55 @@ function OverdueBillsAlertCard({ enabled }: { enabled: boolean }) {
   );
 }
 
+function PayrollComplianceAlertCard({ enabled }: { enabled: boolean }) {
+  const alertsQuery = trpc.payroll.getComplianceAlerts.useQuery(undefined, {
+    enabled,
+  });
+  const d = alertsQuery.data;
+  if (
+    !enabled ||
+    !d ||
+    (!d.isSalaryPayoutToday && !d.isSalaryPayoutSoon && !d.isPfEsiReminderActive)
+  ) {
+    return null;
+  }
+
+  return (
+    <Card className="border-amber-200 bg-amber-50/60 shadow-2xs">
+      <CardHeader className="pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2 text-base text-amber-900">
+            <AlertTriangle className="h-5 w-5 text-amber-600" />
+            Salary &amp; PF/ESI Compliance Alerts
+          </CardTitle>
+          <Badge variant="secondary">Payroll</Badge>
+        </div>
+        <CardDescription className="space-y-1 text-amber-900/90">
+          {(d.isSalaryPayoutToday || d.isSalaryPayoutSoon) && (
+            <span className="block">
+              {d.isSalaryPayoutToday
+                ? `Salary Payout Due Today (Day ${d.salaryPayoutDay} of month).`
+                : `Salary Payout due in ${d.daysUntilSalaryPayout} day(s) (Day ${d.salaryPayoutDay}).`}
+            </span>
+          )}
+          {d.isPfEsiReminderActive && (
+            <span className="block">
+              {d.isPfEsiDueToday
+                ? `PF & ESI Remittance Due Today (Day ${d.pfEsiDueDay}).`
+                : `PF & ESI 5-Day Reminder: Due in ${d.daysUntilPfEsiDue} day(s) (Day ${d.pfEsiDueDay}) · ${d.pfEnrolledCount} PF, ${d.esiEnrolledCount} ESI enrolled.`}
+            </span>
+          )}
+        </CardDescription>
+      </CardHeader>
+      <CardFooter>
+        <Button asChild size="sm" variant="outline" className="min-h-[40px]">
+          <Link href="/payroll">Open Payroll &amp; Compliance</Link>
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}
+
 export default function HomePage() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -400,6 +449,9 @@ export default function HomePage() {
 
             <div className="grid gap-6 lg:grid-cols-12">
               <div className="space-y-6 lg:col-span-7">
+                <PayrollComplianceAlertCard
+                  enabled={session.permissions.payroll?.canView === true}
+                />
                 <OverdueBillsAlertCard
                   enabled={session.permissions.crm?.canView === true}
                 />

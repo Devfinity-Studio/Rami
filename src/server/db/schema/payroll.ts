@@ -50,6 +50,14 @@ export const salaryStructures = pgTable(
     })
       .notNull()
       .default(0),
+    pfEnabled: boolean("pf_enabled").notNull().default(false),
+    pfAmountMinor: bigint("pf_amount_minor", { mode: "number" })
+      .notNull()
+      .default(0),
+    esiEnabled: boolean("esi_enabled").notNull().default(false),
+    esiAmountMinor: bigint("esi_amount_minor", { mode: "number" })
+      .notNull()
+      .default(0),
     updatedById: uuid("updated_by_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -94,6 +102,8 @@ export interface PayslipSnapshotBreakdown {
   basePayMinor: number;
   sharesMinor: number;
   standardDeductionMinor: number;
+  pfDeductionMinor?: number;
+  esiDeductionMinor?: number;
   loanDeductions: Array<{
     loanId: string;
     deductedMinor: number;
@@ -192,6 +202,8 @@ export const systemSettings = pgTable("system_settings", {
   defaultBillOverdueDays: integer("default_bill_overdue_days")
     .notNull()
     .default(30),
+  salaryPayoutDay: integer("salary_payout_day").notNull().default(1),
+  pfEsiDueDay: integer("pf_esi_due_day").notNull().default(15),
   updatedById: uuid("updated_by_id").references(() => users.id, {
     onDelete: "set null",
   }),

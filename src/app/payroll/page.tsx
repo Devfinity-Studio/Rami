@@ -79,6 +79,10 @@ function PayrollContent({ session }: { session: AppSessionData }) {
   const [payType, setPayType] = useState<PayType>("MONTHLY");
   const [baseMajor, setBaseMajor] = useState("3000");
   const [dedMajor, setDedMajor] = useState("0");
+  const [pfEnabled, setPfEnabled] = useState(false);
+  const [pfMajor, setPfMajor] = useState("1800");
+  const [esiEnabled, setEsiEnabled] = useState(false);
+  const [esiMajor, setEsiMajor] = useState("450");
 
   const utils = trpc.useUtils();
 
@@ -98,6 +102,10 @@ function PayrollContent({ session }: { session: AppSessionData }) {
   const settingsQuery = trpc.settings.getSystemSettings.useQuery(undefined, {
     enabled: canView && isAllScope,
   });
+  const complianceAlertsQuery = trpc.payroll.getComplianceAlerts.useQuery(
+    undefined,
+    { enabled: canView },
+  );
   const employeesQuery = trpc.employees.list.useQuery(undefined, {
     enabled: canView && isAllScope && session.permissions.admin_rbac.canView,
   });
@@ -301,6 +309,45 @@ function PayrollContent({ session }: { session: AppSessionData }) {
               </Card>
             )}
 
+            {complianceAlertsQuery.data &&
+              (complianceAlertsQuery.data.isSalaryPayoutToday ||
+                complianceAlertsQuery.data.isSalaryPayoutSoon ||
+                complianceAlertsQuery.data.isPfEsiReminderActive) && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(complianceAlertsQuery.data.isSalaryPayoutToday ||
+                    complianceAlertsQuery.data.isSalaryPayoutSoon) && (
+                    <Card className="border-amber-200 bg-amber-50/70">
+                      <CardContent className="pt-4 text-sm">
+                        <p className="font-semibold text-amber-900">
+                          {complianceAlertsQuery.data.isSalaryPayoutToday
+                            ? `Salary Payout Due Today (Day ${complianceAlertsQuery.data.salaryPayoutDay})`
+                            : `Salary Payout in ${complianceAlertsQuery.data.daysUntilSalaryPayout} day(s) (Day ${complianceAlertsQuery.data.salaryPayoutDay})`}
+                        </p>
+                        <p className="text-xs text-amber-800">
+                          Configured in Admin Settings. Finalize the payroll run
+                          before payout.
+                        </p>
+                      </CardContent>
+                    </Card>
+                  )}
+                  {complianceAlertsQuery.data.isPfEsiReminderActive && (
+                    <Card className="border-blue-200 bg-blue-50/70">
+                      <CardContent className="pt-4 text-sm">
+                        <p className="font-semibold text-blue-900">
+                          {complianceAlertsQuery.data.isPfEsiDueToday
+                            ? `PF & ESI Remittance Due Today (Day ${complianceAlertsQuery.data.pfEsiDueDay})`
+                            : `PF & ESI Reminder: Due in ${complianceAlertsQuery.data.daysUntilPfEsiDue} day(s) (Day ${complianceAlertsQuery.data.pfEsiDueDay})`}
+                        </p>
+                        <p className="text-xs text-blue-800">
+                          Enrolled: {complianceAlertsQuery.data.pfEnrolledCount}{" "}
+                          PF · {complianceAlertsQuery.data.esiEnrolledCount} ESI
+                        </p>
+                      </CardContent>
+                    </Card>
+                  )}
+                </div>
+              )}
+
             <div className="rounded-lg border bg-card">
               <Table>
                 <TableHeader>
@@ -309,7 +356,7 @@ function PayrollContent({ session }: { session: AppSessionData }) {
                     <TableHead>Pay Type</TableHead>
                     <TableHead>Base</TableHead>
                     <TableHead>Shares</TableHead>
-                    <TableHead>Std Ded.</TableHead>
+                    <TableHead>Std + PF/ESI</TableHead>
                     <TableHead>Loan EMI</TableHead>
                     <TableHead>Net Pay</TableHead>
                   </TableRow>
@@ -328,7 +375,12 @@ function PayrollContent({ session }: { session: AppSessionData }) {
                         {formatCurrencyMinor(row.sharesMinor)}
                       </TableCell>
                       <TableCell>
-                        -{formatCurrencyMinor(row.standardDeductionMinor)}
+                        -
+                        {formatCurrencyMinor(
+                          row.standardDeductionMinor +
+                            row.pfDeductionMinor +
+                            row.esiDeductionMinor,
+                        )}
                       </TableCell>
                       <TableCell>
                         -{formatCurrencyMinor(row.loanDeductionMinor)}
@@ -388,6 +440,8 @@ function PayrollContent({ session }: { session: AppSessionData }) {
                   <TableHead>Pay Type</TableHead>
                   <TableHead>Base Rate</TableHead>
                   <TableHead>Standard Deduction</TableHead>
+                  <TableHead>PF (Optional)</TableHead>
+                  <TableHead>ESI (Optional)</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -402,6 +456,16 @@ function PayrollContent({ session }: { session: AppSessionData }) {
                     </TableCell>
                     <TableCell>
                       {formatCurrencyMinor(s.standardDeductionMinor)}
+                    </TableCell>
+                    <TableCell>
+                      {s.pfEnabled
+                        ? formatCurrencyMinor(s.pfAmountMinor)
+                        : "Off"}
+                    </TableCell>
+                    <TableCell>
+                      {s.esiEnabled
+                        ? formatCurrencyMinor(s.esiAmountMinor)
+                        : "Off"}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -426,11 +490,19 @@ function PayrollContent({ session }: { session: AppSessionData }) {
               e.preventDefault();
               const baseAmountMinor = Math.round(Number(baseMajor) * 100);
               const standardDeductionMinor = Math.round(Number(dedMajor) * 100);
+              const pfAmountMinor = pfEnabled
+                ? Math.round((Number(pfMajor) || 0) * 100)
+                : 0;
+              const esiAmountMinor = esiEnabled
+                ? Math.round((Number(esiMajor) || 0) * 100)
+                : 0;
               if (
                 !Number.isFinite(baseAmountMinor) ||
                 baseAmountMinor < 0 ||
                 !Number.isFinite(standardDeductionMinor) ||
-                standardDeductionMinor < 0
+                standardDeductionMinor < 0 ||
+                pfAmountMinor < 0 ||
+                esiAmountMinor < 0
               ) {
                 toast.error("Please enter valid non-negative amounts.");
                 return;
@@ -440,6 +512,10 @@ function PayrollContent({ session }: { session: AppSessionData }) {
                 payType,
                 baseAmountMinor,
                 standardDeductionMinor,
+                pfEnabled,
+                pfAmountMinor,
+                esiEnabled,
+                esiAmountMinor,
               });
             }}
           >
@@ -500,6 +576,53 @@ function PayrollContent({ session }: { session: AppSessionData }) {
                   onChange={(e) => setDedMajor(e.target.value)}
                   className="min-h-[44px]"
                 />
+              </div>
+            </div>
+
+            <div className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2">
+              <div className="space-y-2">
+                <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    checked={pfEnabled}
+                    onChange={(e) => setPfEnabled(e.target.checked)}
+                    className="h-4 w-4 rounded border-input"
+                  />
+                  Include PF (Optional)
+                </label>
+                {pfEnabled && (
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="Monthly PF (INR)"
+                    value={pfMajor}
+                    onChange={(e) => setPfMajor(e.target.value)}
+                    className="min-h-[44px]"
+                  />
+                )}
+              </div>
+              <div className="space-y-2">
+                <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    checked={esiEnabled}
+                    onChange={(e) => setEsiEnabled(e.target.checked)}
+                    className="h-4 w-4 rounded border-input"
+                  />
+                  Include ESI (Optional)
+                </label>
+                {esiEnabled && (
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="Monthly ESI (INR)"
+                    value={esiMajor}
+                    onChange={(e) => setEsiMajor(e.target.value)}
+                    className="min-h-[44px]"
+                  />
+                )}
               </div>
             </div>
             <DialogFooter>

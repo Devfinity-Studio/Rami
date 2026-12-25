@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { computeEmployeePayroll } from "@/server/lib/payroll-calc";
+import {
+  computeComplianceAlerts,
+  computeEmployeePayroll,
+} from "@/server/lib/payroll-calc";
 
 describe("payroll-calc", () => {
   it("computes deterministic monthly payroll with shares and clamped EMI deductions", () => {
@@ -136,5 +139,73 @@ describe("payroll-calc", () => {
     });
     expect(capped.loanDeductionMinor).toBe(40_000);
     expect(capped.netPayMinor).toBe(160_000);
+  });
+
+  it("deducts optional PF and ESI only when enabled", () => {
+    const base = {
+      employeeId: "emp-4",
+      employeeName: "Priya",
+      employeeCode: "EMP-04",
+      payType: "MONTHLY" as const,
+      baseAmountMinor: 3_000_000,
+      standardDeductionMinor: 100_000,
+      workedDays: 30,
+      absentDays: 0,
+      workingDaysInPeriod: 30,
+      approvedShares: [],
+      activeLoans: [],
+    };
+
+    const disabled = computeEmployeePayroll({
+      ...base,
+      pfEnabled: false,
+      pfAmountMinor: 180_000,
+      esiEnabled: false,
+      esiAmountMinor: 45_000,
+    });
+    expect(disabled.pfDeductionMinor).toBe(0);
+    expect(disabled.esiDeductionMinor).toBe(0);
+    expect(disabled.netPayMinor).toBe(2_900_000);
+
+    const enabled = computeEmployeePayroll({
+      ...base,
+      pfEnabled: true,
+      pfAmountMinor: 180_000,
+      esiEnabled: true,
+      esiAmountMinor: 45_000,
+    });
+    expect(enabled.pfDeductionMinor).toBe(180_000);
+    expect(enabled.esiDeductionMinor).toBe(45_000);
+    expect(enabled.netPayMinor).toBe(2_675_000);
+  });
+
+  it("triggers salary payout alert on target day and PF/ESI reminder 5 days earlier", () => {
+    // 10th of month: salaryPayoutDay=10 (today!), pfEsiDueDay=15 (5 days earlier!)
+    const dec10 = new Date(2026, 11, 10, 12, 0, 0);
+    const alert = computeComplianceAlerts({
+      salaryPayoutDay: 10,
+      pfEsiDueDay: 15,
+      pfEnrolledCount: 3,
+      esiEnrolledCount: 2,
+      now: dec10,
+    });
+
+    expect(alert.isSalaryPayoutToday).toBe(true);
+    expect(alert.daysUntilSalaryPayout).toBe(0);
+    expect(alert.isPfEsiReminderActive).toBe(true);
+    expect(alert.daysUntilPfEsiDue).toBe(5);
+    expect(alert.isPfEsiDueToday).toBe(false);
+
+    // 9th of month: 6 days before PF/ESI due date -> reminder not active yet
+    const dec9 = new Date(2026, 11, 9, 12, 0, 0);
+    const notYet = computeComplianceAlerts({
+      salaryPayoutDay: 10,
+      pfEsiDueDay: 15,
+      pfEnrolledCount: 3,
+      esiEnrolledCount: 2,
+      now: dec9,
+    });
+    expect(notYet.isSalaryPayoutSoon).toBe(true);
+    expect(notYet.isPfEsiReminderActive).toBe(false);
   });
 });

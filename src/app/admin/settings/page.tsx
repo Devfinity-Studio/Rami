@@ -54,6 +54,8 @@ function AdminSettingsContent({ session }: { session: AppSessionData }) {
   const [defaultGraceMinutes, setDefaultGraceMinutes] = useState("15");
   const [defaultGeofenceRadius, setDefaultGeofenceRadius] = useState("250");
   const [defaultBillOverdueDays, setDefaultBillOverdueDays] = useState("30");
+  const [salaryPayoutDay, setSalaryPayoutDay] = useState("1");
+  const [pfEsiDueDay, setPfEsiDueDay] = useState("15");
 
   useEffect(() => {
     const s = settingsQuery.data;
@@ -73,6 +75,8 @@ function AdminSettingsContent({ session }: { session: AppSessionData }) {
     setDefaultGraceMinutes(String(s.defaultGraceMinutes));
     setDefaultGeofenceRadius(String(s.defaultGeofenceRadiusMeters));
     setDefaultBillOverdueDays(String(s.defaultBillOverdueDays ?? 30));
+    setSalaryPayoutDay(String(s.salaryPayoutDay ?? 1));
+    setPfEsiDueDay(String(s.pfEsiDueDay ?? 15));
   }, [settingsQuery.data]);
 
   const updateMutation = trpc.settings.updateSystemSettings.useMutation({
@@ -160,6 +164,14 @@ function AdminSettingsContent({ session }: { session: AppSessionData }) {
             defaultBillOverdueDays: Math.max(
               1,
               Math.min(365, Math.round(Number(defaultBillOverdueDays) || 30)),
+            ),
+            salaryPayoutDay: Math.max(
+              1,
+              Math.min(28, Math.round(Number(salaryPayoutDay) || 1)),
+            ),
+            pfEsiDueDay: Math.max(
+              1,
+              Math.min(28, Math.round(Number(pfEsiDueDay) || 15)),
             ),
           });
         }}
@@ -327,6 +339,34 @@ function AdminSettingsContent({ session }: { session: AppSessionData }) {
                   step="0.01"
                   value={defaultStdDedMajor}
                   onChange={(e) => setDefaultStdDedMajor(e.target.value)}
+                  className="min-h-[44px]"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="set-payout-day">
+                  Salary Payout Day of Month (1–28)
+                </Label>
+                <Input
+                  id="set-payout-day"
+                  type="number"
+                  min="1"
+                  max="28"
+                  value={salaryPayoutDay}
+                  onChange={(e) => setSalaryPayoutDay(e.target.value)}
+                  className="min-h-[44px]"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="set-pf-esi-day">
+                  PF &amp; ESI Due Day (Alerts 5 days earlier)
+                </Label>
+                <Input
+                  id="set-pf-esi-day"
+                  type="number"
+                  min="1"
+                  max="28"
+                  value={pfEsiDueDay}
+                  onChange={(e) => setPfEsiDueDay(e.target.value)}
                   className="min-h-[44px]"
                 />
               </div>

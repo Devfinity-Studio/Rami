@@ -15,6 +15,10 @@ export interface PayrollEmployeeCalcInput {
   payType: "MONTHLY" | "DAILY";
   baseAmountMinor: number;
   standardDeductionMinor: number;
+  pfEnabled?: boolean;
+  pfAmountMinor?: number;
+  esiEnabled?: boolean;
+  esiAmountMinor?: number;
   workedDays: number;
   absentDays: number;
   workingDaysInPeriod: number;
@@ -38,6 +42,8 @@ export interface PayrollEmployeeCalcResult {
   sharesMinor: number;
   grossPayMinor: number;
   standardDeductionMinor: number;
+  pfDeductionMinor: number;
+  esiDeductionMinor: number;
   loanDeductionMinor: number;
   netPayMinor: number;
   loanDeductions: Array<{ loanId: string; deductedMinor: number }>;
@@ -73,7 +79,20 @@ export function computeEmployeePayroll(
     grossPayMinor,
   );
 
-  const availableAfterStd = Math.max(0, grossPayMinor - standardDeductionMinor);
+  let remainingForStatutory = Math.max(0, grossPayMinor - standardDeductionMinor);
+  const pfDeductionMinor = input.pfEnabled
+    ? Math.min(Math.max(0, input.pfAmountMinor ?? 0), remainingForStatutory)
+    : 0;
+  remainingForStatutory -= pfDeductionMinor;
+
+  const esiDeductionMinor = input.esiEnabled
+    ? Math.min(Math.max(0, input.esiAmountMinor ?? 0), remainingForStatutory)
+    : 0;
+
+  const availableAfterStd = Math.max(
+    0,
+    grossPayMinor - standardDeductionMinor - pfDeductionMinor - esiDeductionMinor,
+  );
   const policy: PayrollLoanPolicy = input.loanPolicy ?? {
     autoDeductLoans: true,
     mode: "SCHEDULED_EMI",
@@ -126,7 +145,11 @@ export function computeEmployeePayroll(
 
   const netPayMinor = Math.max(
     0,
-    grossPayMinor - standardDeductionMinor - loanDeductionMinor,
+    grossPayMinor -
+      standardDeductionMinor -
+      pfDeductionMinor -
+      esiDeductionMinor -
+      loanDeductionMinor,
   );
 
   return {
@@ -140,9 +163,68 @@ export function computeEmployeePayroll(
     sharesMinor,
     grossPayMinor,
     standardDeductionMinor,
+    pfDeductionMinor,
+    esiDeductionMinor,
     loanDeductionMinor,
     netPayMinor,
     loanDeductions,
     shareEntryIds: input.approvedShares.map((s) => s.id),
+  };
+}
+
+export interface ComplianceAlertsResult {
+  salaryPayoutDay: number;
+  daysUntilSalaryPayout: number;
+  isSalaryPayoutToday: boolean;
+  isSalaryPayoutSoon: boolean;
+  pfEsiDueDay: number;
+  daysUntilPfEsiDue: number;
+  isPfEsiReminderActive: boolean;
+  isPfEsiDueToday: boolean;
+  pfEnrolledCount: number;
+  esiEnrolledCount: number;
+}
+
+function daysUntilDayOfMonth(now: Date, targetDay: number): number {
+  const safeTarget = Math.min(28, Math.max(1, Math.round(targetDay)));
+  const currentDay = now.getDate();
+  if (currentDay <= safeTarget) {
+    return safeTarget - currentDay;
+  }
+  const daysInThisMonth = new Date(
+    now.getFullYear(),
+    now.getMonth() + 1,
+    0,
+  ).getDate();
+  return daysInThisMonth - currentDay + safeTarget;
+}
+
+export function computeComplianceAlerts(input: {
+  salaryPayoutDay: number;
+  pfEsiDueDay: number;
+  pfEnrolledCount: number;
+  esiEnrolledCount: number;
+  now?: Date;
+}): ComplianceAlertsResult {
+  const now = input.now ?? new Date();
+  const salaryPayoutDay = Math.min(28, Math.max(1, input.salaryPayoutDay));
+  const pfEsiDueDay = Math.min(28, Math.max(1, input.pfEsiDueDay));
+
+  const daysUntilSalaryPayout = daysUntilDayOfMonth(now, salaryPayoutDay);
+  const daysUntilPfEsiDue = daysUntilDayOfMonth(now, pfEsiDueDay);
+
+  return {
+    salaryPayoutDay,
+    daysUntilSalaryPayout,
+    isSalaryPayoutToday: daysUntilSalaryPayout === 0,
+    isSalaryPayoutSoon:
+      daysUntilSalaryPayout > 0 && daysUntilSalaryPayout <= 3,
+    pfEsiDueDay,
+    daysUntilPfEsiDue,
+    isPfEsiReminderActive:
+      daysUntilPfEsiDue >= 0 && daysUntilPfEsiDue <= 5,
+    isPfEsiDueToday: daysUntilPfEsiDue === 0,
+    pfEnrolledCount: input.pfEnrolledCount,
+    esiEnrolledCount: input.esiEnrolledCount,
   };
 }

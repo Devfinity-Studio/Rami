@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
   Loader2,
@@ -69,6 +70,7 @@ interface EmployeeItem {
 }
 
 function EmployeesWorkspace({ session }: { session: AppSessionData }) {
+  const router = useRouter();
   const canView = session.permissions.admin_rbac?.canView === true;
   const canCreate = session.permissions.admin_rbac?.canCreate === true;
   const canEdit = session.permissions.admin_rbac?.canEdit === true;
@@ -301,7 +303,13 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
                       const isSelf = emp.id === session.user.id;
                       const isSuspended = emp.status === "SUSPENDED";
                       return (
-                        <TableRow key={emp.id}>
+                        <TableRow
+                          key={emp.id}
+                          className="cursor-pointer transition-colors hover:bg-muted/50"
+                          onClick={() =>
+                            router.push(`/admin/employees/${emp.id}`)
+                          }
+                        >
                           <TableCell className="font-medium">
                             <div className="flex items-center gap-3">
                               <Avatar className="h-9 w-9 shrink-0 border">
@@ -358,7 +366,10 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
                             </Badge>
                           </TableCell>
                           {canEdit && (
-                            <TableCell className="text-right">
+                            <TableCell
+                              className="text-right"
+                              onClick={(e) => e.stopPropagation()}
+                            >
                               <div className="flex justify-end gap-2">
                                 <Button
                                   asChild
@@ -430,7 +441,11 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
                   const isSelf = emp.id === session.user.id;
                   const isSuspended = emp.status === "SUSPENDED";
                   return (
-                    <Card key={emp.id}>
+                    <Card
+                      key={emp.id}
+                      className="cursor-pointer transition-colors hover:border-primary/40"
+                      onClick={() => router.push(`/admin/employees/${emp.id}`)}
+                    >
                       <CardContent className="space-y-3 p-4">
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-3">
@@ -481,7 +496,10 @@ function EmployeesWorkspace({ session }: { session: AppSessionData }) {
                         </div>
 
                         {canEdit && (
-                          <div className="flex gap-2 pt-1">
+                          <div
+                            className="flex gap-2 pt-1"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <Button
                               asChild
                               variant="outline"

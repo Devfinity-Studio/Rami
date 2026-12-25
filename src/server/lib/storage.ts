@@ -4,6 +4,8 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { Files } from "files-sdk";
+import { neon as neonFilesAdapter } from "files-sdk/neon";
 import { SignJWT, jwtVerify } from "jose";
 import { env } from "@/env";
 
@@ -77,21 +79,46 @@ export function isValidStorageKey(key: string): boolean {
   return /^[a-zA-Z0-9._/-]+$/.test(key);
 }
 
+export function getResolvedStorageConfig() {
+  const endpoint = env.S3_ENDPOINT || env.AWS_ENDPOINT_URL_S3;
+  const accessKeyId = env.S3_ACCESS_KEY_ID || env.AWS_ACCESS_KEY_ID;
+  const secretAccessKey = env.S3_SECRET_ACCESS_KEY || env.AWS_SECRET_ACCESS_KEY;
+  const bucket = env.S3_BUCKET || env.NEON_STORAGE_BUCKET || "uploads";
+  const region = env.S3_ENDPOINT
+    ? env.S3_REGION
+    : env.AWS_REGION || "us-east-2";
+
+  return {
+    bucket,
+    endpoint,
+    region,
+    accessKeyId,
+    secretAccessKey,
+  };
+}
+
 export function isS3Configured(): boolean {
-  return Boolean(
-    env.S3_BUCKET && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY,
-  );
+  const cfg = getResolvedStorageConfig();
+  return Boolean(cfg.bucket && cfg.accessKeyId && cfg.secretAccessKey);
 }
 
 function getS3Client(): S3Client {
+  const cfg = getResolvedStorageConfig();
   return new S3Client({
-    region: env.S3_REGION || "auto",
-    endpoint: env.S3_ENDPOINT || undefined,
-    forcePathStyle: Boolean(env.S3_ENDPOINT),
+    region: cfg.region,
+    endpoint: cfg.endpoint || undefined,
+    forcePathStyle: Boolean(cfg.endpoint),
     credentials: {
-      accessKeyId: env.S3_ACCESS_KEY_ID,
-      secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+      accessKeyId: cfg.accessKeyId,
+      secretAccessKey: cfg.secretAccessKey,
     },
+  });
+}
+
+export function getNeonFilesClient() {
+  const cfg = getResolvedStorageConfig();
+  return new Files({
+    adapter: neonFilesAdapter({ bucket: cfg.bucket }),
   });
 }
 
@@ -148,9 +175,10 @@ export async function createPresignedUploadUrl(params: {
   fileSizeBytes: number;
 }): Promise<string> {
   if (isS3Configured()) {
+    const cfg = getResolvedStorageConfig();
     const client = getS3Client();
     const command = new PutObjectCommand({
-      Bucket: env.S3_BUCKET,
+      Bucket: cfg.bucket,
       Key: params.storageKey,
       ContentType: params.mimeType,
       ContentLength: params.fileSizeBytes,
@@ -182,9 +210,10 @@ export async function createPresignedDownloadUrl(params: {
   const safeFileName = sanitizeFileName(params.fileName);
 
   if (isS3Configured()) {
+    const cfg = getResolvedStorageConfig();
     const client = getS3Client();
     const command = new GetObjectCommand({
-      Bucket: env.S3_BUCKET,
+      Bucket: cfg.bucket,
       Key: params.storageKey,
       ResponseContentDisposition: `${params.disposition}; filename="${safeFileName}"`,
     });

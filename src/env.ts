@@ -19,6 +19,11 @@ const envSchema = z.object({
   S3_BUCKET: z.string().default(""),
   S3_ACCESS_KEY_ID: z.string().default(""),
   S3_SECRET_ACCESS_KEY: z.string().default(""),
+  AWS_ENDPOINT_URL_S3: z.string().default(""),
+  AWS_REGION: z.string().default("us-east-2"),
+  AWS_ACCESS_KEY_ID: z.string().default(""),
+  AWS_SECRET_ACCESS_KEY: z.string().default(""),
+  NEON_STORAGE_BUCKET: z.string().default("uploads"),
   STORAGE_SIGNING_SECRET: z.string().default(""),
   DEMO_OPEN_ACCESS: z.enum(["true", "false"]).default("false"),
 });

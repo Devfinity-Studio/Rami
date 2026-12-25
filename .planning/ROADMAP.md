@@ -133,3 +133,15 @@ Plans:
 Plans:
 
 - [x] Phase 20 executed: Comprehensive idempotent demo seed (`seed.ts`), 2 permanent Nandesari (Vadodara, Gujarat) Live Map pins, and full Gravitas verification.
+
+### Phase 21: Neon Object Storage Bucket (`uploads`) for Documents, PFPs & Objects
+
+**Goal:** Provision a Neon Object Storage bucket (`uploads`) via Neon CLI (`morning-surf-86630143`), verify real file upload/list/read with the Neon Files SDK, and wire Rami's document vault, employee/supervisor PFPs, and object uploads to Neon Object Storage — enforced by Gravitas verification gates.
+**Requirements**: [STOR-01, STOR-02, STOR-03]
+**Depends on:** Phase 20
+**Status:** Complete (Gravitas verified)
+**Plans:** 1 plan
+
+Plans:
+
+- [x] Phase 21 executed: Neon `uploads` bucket provisioned, Files SDK verified, and Documents/PFPs/Objects wired to Neon Object Storage.

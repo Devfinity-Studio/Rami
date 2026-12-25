@@ -185,6 +185,27 @@ function EmployeeSignupForm({ session }: { session: AppSessionData }) {
     }
     try {
       const resized = await resizeProfilePhoto(file);
+      try {
+        const blobRes = await fetch(resized);
+        const blob = await blobRes.blob();
+        const formData = new FormData();
+        formData.append(
+          "file",
+          new File([blob], "avatar.jpg", { type: "image/jpeg" }),
+        );
+        const uploadRes = await fetch("/api/objects/pfps", {
+          method: "POST",
+          body: formData,
+        });
+        if (uploadRes.ok) {
+          const data = (await uploadRes.json()) as { url: string };
+          setProfilePhotoUrl(data.url);
+          toast.success("Profile photo uploaded to Neon Object Storage.");
+          return;
+        }
+      } catch {
+        // Fallback to resized data URL if object upload endpoint is unavailable
+      }
       setProfilePhotoUrl(resized);
     } catch {
       toast.error("Could not process the selected profile photo.");

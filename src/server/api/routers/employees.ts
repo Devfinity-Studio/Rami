@@ -130,6 +130,7 @@ export const employeesRouter = createTRPCRouter({
           .max(1_500_000)
           .refine(
             (val) =>
+              val.startsWith("/api/objects/") ||
               val.startsWith("data:image/") ||
               val.startsWith("https://") ||
               val.startsWith("http://"),
@@ -287,6 +288,7 @@ export const employeesRouter = createTRPCRouter({
           .max(1_500_000)
           .refine(
             (val) =>
+              val.startsWith("/api/objects/") ||
               val.startsWith("data:image/") ||
               val.startsWith("https://") ||
               val.startsWith("http://"),

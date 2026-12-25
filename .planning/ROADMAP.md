@@ -127,8 +127,9 @@ Plans:
 **Goal:** Seed rich, realistic, idempotent demo data across every module in Rami (Admin → Supervisor → Team linkages, employees with full profiles & PDFs, attendance, geofences, two permanent pins near Nandesari, Vadodara, Gujarat on Live Field View, CRM leads/customers, fleet/fuel logs, loans, percentage shares, payroll runs, and full-paid/half-paid/open/overdue receivable & payable bills + materials bought/sold) — verified by Gravitas gates.
 **Requirements**: [DEMO-01, DEMO-02, DEMO-03]
 **Depends on:** Phase 19
-**Plans:** 0 plans
+**Status:** Complete (Gravitas verified)
+**Plans:** 1 plan
 
 Plans:
 
-- [ ] TBD (run `/gsd-plan-phase 20` or `/gsd-autonomous --only 20` to plan & execute)
+- [x] Phase 20 executed: Comprehensive idempotent demo seed (`seed.ts`), 2 permanent Nandesari (Vadodara, Gujarat) Live Map pins, and full Gravitas verification.

@@ -51,8 +51,33 @@ type LiveTeamMapProps =
       routePoints: RouteMapPoint[];
     };
 
-const DEFAULT_CENTER: LatLngTuple = [28.6139, 77.209];
-const DEFAULT_ZOOM = 12;
+const DEFAULT_CENTER: LatLngTuple = [22.4105, 73.0916];
+const DEFAULT_ZOOM = 14;
+
+export interface PermanentSitePin {
+  id: string;
+  name: string;
+  subtitle: string;
+  lat: number;
+  lng: number;
+}
+
+export const PERMANENT_NANDESARI_PINS: PermanentSitePin[] = [
+  {
+    id: "nandesari-plant-a",
+    name: "Nandesari GIDC Plant A",
+    subtitle: "Permanent Site Pin · Nandesari, Vadodara, Gujarat",
+    lat: 22.4125,
+    lng: 73.0942,
+  },
+  {
+    id: "nandesari-gate-2",
+    name: "Nandesari Chemical Zone Gate 2",
+    subtitle: "Permanent Site Pin · Nandesari, Vadodara, Gujarat",
+    lat: 22.4085,
+    lng: 73.089,
+  },
+];
 
 const STATUS_COLOR: Record<TrackingStatusType, string> = {
   ONLINE_TRACKING: "#10B981",
@@ -111,7 +136,10 @@ function MapViewportSync({
 export default function LiveTeamMap(props: LiveTeamMapProps) {
   const coords: LatLngTuple[] = useMemo(() => {
     if (props.mode === "live") {
-      return props.markers.map((m) => [m.lat, m.lng]);
+      return [
+        ...PERMANENT_NANDESARI_PINS.map((p): LatLngTuple => [p.lat, p.lng]),
+        ...props.markers.map((m): LatLngTuple => [m.lat, m.lng]),
+      ];
     }
     return props.routePoints.map((p) => [p.lat, p.lng]);
   }, [props]);
@@ -139,6 +167,34 @@ export default function LiveTeamMap(props: LiveTeamMapProps) {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <MapViewportSync coords={coords} focusCoord={focusCoord} />
+
+        {props.mode === "live"
+          ? PERMANENT_NANDESARI_PINS.map((pin) => (
+              <CircleMarker
+                key={pin.id}
+                center={[pin.lat, pin.lng]}
+                radius={11}
+                pathOptions={{
+                  color: "#FFFFFF",
+                  weight: 3,
+                  fillColor: "#4F46E5",
+                  fillOpacity: 0.95,
+                }}
+              >
+                <Popup>
+                  <div className="min-w-[200px] space-y-1 text-xs">
+                    <p className="text-sm font-bold text-indigo-700">
+                      {pin.name}
+                    </p>
+                    <p className="font-medium text-slate-700">{pin.subtitle}</p>
+                    <p className="font-mono text-[11px] text-slate-500">
+                      {pin.lat.toFixed(4)}, {pin.lng.toFixed(4)}
+                    </p>
+                  </div>
+                </Popup>
+              </CircleMarker>
+            ))
+          : null}
 
         {props.mode === "live"
           ? props.markers.map((marker) => {
